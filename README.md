@@ -126,9 +126,9 @@ docs/
 1. 安装依赖和 Playwright Chromium。
 2. 运行 `npm run verify`。
 3. 构建并上传 `dist`。
-4. 部署到 GitHub Pages。
+4. 自动启用（如尚未启用）并部署到 GitHub Pages。
 
-首次部署时，在仓库 **Settings > Pages** 中将 Source 设为 **GitHub Actions**。
+若仓库策略禁止工作流自动启用 Pages，请在 **Settings > Pages** 中将 Source 手动设为 **GitHub Actions** 后重新运行工作流。
 
 Vite 使用 `base: "./"`，因此构建结果可部署在仓库子路径。
 
