@@ -77,7 +77,7 @@ git add package.json .github/workflows/deploy.yml README.md
 git commit -m "chore: enforce full verification before deploy"
 ```
 
-### Task 2: 加固 URL 与本地状态兼容性
+### Task 2: 加固 URL 与本地状态兼容性（已完成）
 
 **Files:**
 - Modify: `src/lib/urlState.ts`
@@ -89,7 +89,7 @@ git commit -m "chore: enforce full verification before deploy"
 - Consumes: `searchToState(search: string, fallback: FilterState)` 和现有 `storageKey`。
 - Produces: 对无效候选 ID、非法预算、超长列表和旧本地状态保持稳定回退的行为。
 
-- [ ] **Step 1: 写旧候选 ID 的失败测试**
+- [x] **Step 1: 写旧候选 ID 的失败测试**
 
 在 `src/App.test.tsx` 增加测试，先将 URL 设置为：
 
@@ -103,16 +103,16 @@ window.history.replaceState(
 
 断言渲染后只显示 `bandos` 候选，并且页面中没有 `removed-resort`。
 
-- [ ] **Step 2: 运行测试确认缺口**
+- [x] **Step 2: 运行测试确认缺口**
 
 Run: `npm test -- src/App.test.tsx`
 Expected: 若当前过滤行为不完整，测试失败并指出无效候选仍进入状态或候选数量错误。
 
-- [ ] **Step 3: 统一状态清洗**
+- [x] **Step 3: 统一状态清洗**
 
 将 URL 候选和本地候选都通过一个只保留现有岛 ID 的集合过滤，再截断到 5 项。
 
-- [ ] **Step 4: 运行相关测试**
+- [x] **Step 4: 运行相关测试**
 
 Run: `npm test -- src/lib/urlState.test.ts src/App.test.tsx`
 Expected: PASS。
@@ -123,6 +123,14 @@ Expected: PASS。
 git add src/lib/urlState.ts src/App.tsx src/lib/urlState.test.ts src/App.test.tsx
 git commit -m "fix: sanitize restored shortlist ids"
 ```
+
+后续回归加固已完成：
+
+- [x] 损坏的本地筛选逐字段回退，不再因缺失预算区间导致渲染崩溃。
+- [x] 恢复候选会过滤已删除岛 ID、去重并截断到 5 项。
+- [x] `localStorage.setItem` 失败时继续更新 URL 和渲染页面。
+- [x] 390×844 移动视口使用完整地图 viewBox，不再横向裁切。
+- [x] Red-Green 覆盖：`src/App.test.tsx`、`src/lib/urlState.test.ts` 与 `e2e/app.spec.ts`。
 
 ### Task 3: 建立数据复核流程
 

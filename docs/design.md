@@ -71,7 +71,7 @@
 
 ### 4.4 状态可恢复
 
-筛选和候选清单同时写入 URL 和 `localStorage`。URL 优先于本地状态，适合分享；本地存储用于普通刷新恢复。
+筛选和候选清单同时写入 URL 和 `localStorage`。URL 优先于本地状态，适合分享；本地存储用于普通刷新恢复。恢复时必须逐字段校验，损坏数据退回到安全默认值；浏览器禁止写入本地存储时，应用仍通过 URL 正常工作。
 
 ## 5. 信息架构
 
@@ -121,6 +121,8 @@ type AppState = {
 - 少于 2 个候选时不能打开比较表。
 - URL 中存在搜索参数时，URL 优先于本地存储。
 - 普通刷新时，本地存储作为回退。
+- 恢复的候选必须存在、唯一且最多 5 个。
+- 任一筛选字段非法时只回退该字段，不让损坏状态进入渲染或评分流程。
 
 ## 7. URL 与本地存储契约
 
@@ -143,6 +145,16 @@ URL 参数：
 未知枚举值会被忽略；非法预算和季节会回退到默认值；超出上限的候选列表会被截断。应用层还会过滤不存在的岛 ID。
 
 `localStorage` key：`maldives-island-picker-state-v1`。
+
+本地状态是未受信任输入。读取阶段要求根对象可解析，并按字段校验：
+
+- 字符串字段只接受字符串。
+- `budget` 只接受有限正数。
+- `season` 只接受 `peak` 或 `low`。
+- 星级、交通、餐制、房型和偏好只保留白名单值；偏好最多 3 项。
+- 布尔字段只接受布尔值。
+
+损坏 JSON、错误类型或未知字段值会按字段回退到默认筛选。候选 ID 在应用层按当前岛屿集合过滤、去重并截断到 5 项。`localStorage.setItem` 失败不会中断渲染或 URL 更新。
 
 ## 8. 数据模型
 
@@ -201,6 +213,7 @@ score = round(sum(preferenceValue) / (preferenceCount * 5) * 100)
 
 - 使用本地 GeoJSON 环礁轮廓，不依赖运行时地图服务。
 - 使用 `d3-geo` 的 identity projection 将经纬度拟合到固定 viewBox。
+- 窄屏使用 `meet` 保持完整 viewBox 可见，不裁掉地图横向范围。
 - 快艇、水飞、内飞使用不同标记形状。
 - 已匹配、已排除、已选中和候选状态通过颜色和外环区分。
 - 选中岛从 Velana 机场绘制示意航线。
@@ -240,8 +253,8 @@ score = round(sum(preferenceValue) / (preferenceCount * 5) * 100)
 - 数据：`npm test -- src/data/islands.test.ts`
 - 筛选/评分：`npm test -- src/lib/filter.test.ts`
 - URL 状态：`npm test -- src/lib/urlState.test.ts`
-- React 交互：`npm test -- src/App.test.tsx`
-- 端到端流程：`npm run test:e2e`
+- React 交互与本地状态恢复：`npm test -- src/App.test.tsx`
+- 移动地图、响应式与端到端流程：`npm run test:e2e`
 - 类型与构建：`npm run lint`、`npm run build`
 
 ### 合并前
