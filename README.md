@@ -1,0 +1,146 @@
+# Maldives 选岛工作台
+
+一个纯静态的马尔代夫度假岛筛选与比较工具。它用预算、上岛方式、房型、餐制、儿童政策、房礁和旅行偏好缩小范围，再把最多 5 座候选岛放到同一张表里比较。
+
+线上地址（启用 GitHub Pages 后）：<https://lukechai.github.io/maldives-island-picker/>
+
+## 项目能力
+
+- 36 座编辑策展的马尔代夫度假岛。
+- 旺季/淡季两套预算口径，统一按 2 名成人、5 天 4 晚估算。
+- 搜索、预算、上岛方式、星级、房型、餐制、儿童和房礁筛选。
+- 最多 3 个旅行偏好，按硬条件过滤并计算可解释的匹配分。
+- 地图与列表联动；被排除的岛仍保留在地图中并显示原因。
+- 岛屿详情包含预算、交通、自然条件、房型、餐制、适合人群和主要取舍。
+- 最多 5 座候选岛并排比较。
+- 筛选和候选清单写入 URL 与浏览器本地存储。
+- 响应式桌面工作台和移动端地图/列表视图。
+
+## 技术栈
+
+- Vite + React 19 + TypeScript
+- D3 Geo + 本地马尔代夫环礁 GeoJSON
+- Zod 数据校验
+- Vitest + Testing Library
+- Playwright
+- GitHub Actions + GitHub Pages
+
+## 本地开发
+
+要求 Node.js 22.x。
+
+```bash
+npm install
+npm run dev
+```
+
+开发服务器默认由 Vite 提供，终端会显示本地地址。
+
+## 测试与质量门禁
+
+每次修改至少运行与改动直接相关的测试。合并或部署前运行完整门禁：
+
+```bash
+npm run verify
+```
+
+`verify` 依次执行：
+
+1. `npm run lint`：TypeScript 类型检查。
+2. `npm test`：Vitest 单元与组件测试。
+3. `npm run test:e2e`：Playwright Chromium 端到端测试。
+4. `npm run build`：production 构建。
+
+常用命令：
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 启动开发服务器 |
+| `npm test` | 运行全部 Vitest 测试 |
+| `npm test -- src/lib/filter.test.ts` | 只运行指定测试文件 |
+| `npm run test:watch` | 监听模式运行 Vitest |
+| `npm run test:e2e` | 运行 Playwright 端到端测试 |
+| `npm run lint` | 运行 TypeScript 检查 |
+| `npm run build` | 生成 `dist` |
+| `npm run verify` | 执行完整发布门禁 |
+
+修改对应测试的约定：
+
+| 修改范围 | 至少运行 |
+| --- | --- |
+| `src/data/islands.ts`、`src/data/types.ts` | `npm test -- src/data/islands.test.ts` |
+| `src/lib/filter.ts` | `npm test -- src/lib/filter.test.ts` |
+| `src/lib/urlState.ts` | `npm test -- src/lib/urlState.test.ts` |
+| `src/App.tsx`、`src/components/*` | `npm test -- src/App.test.tsx` |
+| 跨页面流程、响应式交互 | `npm run test:e2e` |
+| 发布前 | `npm run verify` |
+
+## 项目结构
+
+```text
+src/
+├── components/        # 筛选、地图、详情、候选比较
+├── data/              # 岛屿类型、Zod schema、策展数据
+├── lib/               # 筛选评分、URL 状态
+├── assets/            # 本地环礁 GeoJSON
+├── App.tsx            # 应用状态与页面组合
+└── styles.css         # 响应式视觉系统
+
+e2e/                   # Playwright 端到端测试
+docs/
+├── design.md          # 产品与技术设计
+└── superpowers/plans/ # 可执行维护计划
+```
+
+## 文档
+
+- [设计与架构](docs/design.md)
+- [实施与维护计划](docs/superpowers/plans/2026-12-23-maldives-island-picker.md)
+
+## 数据维护
+
+岛屿数据位于 `src/data/islands.ts`。新增或修改度假村时：
+
+1. 使用 `officialUrl` 打开酒店官网复核信息。
+2. 核对 2 名成人、5 天 4 晚的淡季和旺季住宿参考区间；上岛交通按 `transferFee` 单独标记。
+3. 更新房型、餐制、儿童政策、交通耗时、取舍和 `verifiedAt`。
+4. 保持 `id` 与英文名唯一，并确保官网使用 HTTPS。
+5. 运行 `npm test -- src/data/islands.test.ts`；提交前运行 `npm run verify`。
+
+价格会随日期、房型、餐制、税费和促销变化。此项目提供规划参考，不提供实时库存、报价或预订结果。
+
+## URL 状态
+
+筛选与候选清单可通过 URL 分享，例如：
+
+```text
+?q=Kaafu&budget=18000&season=peak&transfer=seaplane&prefs=snorkel,quiet&list=bandos,villa-nautica
+```
+
+完整参数和回退规则见 [设计文档](docs/design.md#7-url-与本地存储契约)。
+
+## GitHub Pages 部署
+
+`.github/workflows/deploy.yml` 在 `main` 分支 push 后：
+
+1. 安装依赖和 Playwright Chromium。
+2. 运行 `npm run verify`。
+3. 构建并上传 `dist`。
+4. 部署到 GitHub Pages。
+
+首次部署时，在仓库 **Settings > Pages** 中将 Source 设为 **GitHub Actions**。
+
+Vite 使用 `base: "./"`，因此构建结果可部署在仓库子路径。
+
+## 地图数据与许可
+
+- 来源：[GeoBoundaries](https://www.geoboundaries.org/) 的 Maldives ADM1 simplified GeoJSON。
+- 文件：`src/assets/maldives-atolls.json`。
+- 许可：[Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
+- 用途：绘制环礁轮廓和导航示意，不用于精确航海、边界或测绘。
+
+## 边界
+
+- 只收录度假岛，不包含居民岛民宿、船宿或完整预订流程。
+- 不使用未授权的度假村照片；主要视觉资产是矢量地图和策展数据。
+- 当前没有后端、用户账户、跨设备同步或用例追踪。
