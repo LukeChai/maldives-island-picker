@@ -22,11 +22,29 @@ import {
   createDefaultFilters,
   maxPeakBudget,
 } from "./lib/filter";
-import { searchToState, stateToSearch } from "./lib/urlState";
+import {
+  sanitizeFilters,
+  searchToState,
+  stateToSearch,
+} from "./lib/urlState";
 
 const storageKey = "maldives-island-picker-state-v1";
 const roundedMax = Math.ceil(maxPeakBudget(islands) / 500) * 500;
 const defaultFilters = createDefaultFilters(roundedMax);
+
+function sanitizeShortlist(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string =>
+          typeof id === "string" &&
+          islands.some((island) => island.id === id),
+      ),
+    ),
+  ].slice(0, 5);
+}
 
 function getInitialState() {
   const fallback = {
@@ -38,25 +56,19 @@ function getInitialState() {
     const parsed = searchToState(window.location.search, defaultFilters);
     return {
       ...parsed,
-      shortlist: parsed.shortlist.filter((id) =>
-        islands.some((island) => island.id === id),
-      ),
+      shortlist: sanitizeShortlist(parsed.shortlist),
     };
   }
 
   try {
     const stored = window.localStorage.getItem(storageKey);
     if (!stored) return fallback;
-    const parsed = JSON.parse(stored) as {
-      filters?: FilterState;
-      shortlist?: string[];
-    };
-    if (!parsed.filters) return fallback;
+    const parsed = JSON.parse(stored) as unknown;
+    if (typeof parsed !== "object" || parsed === null) return fallback;
+    const record = parsed as Record<string, unknown>;
     return {
-      filters: { ...defaultFilters, ...parsed.filters },
-      shortlist: (parsed.shortlist ?? []).filter((id) =>
-        islands.some((island) => island.id === id),
-      ),
+      filters: sanitizeFilters(record.filters, defaultFilters),
+      shortlist: sanitizeShortlist(record.shortlist),
     };
   } catch {
     return fallback;
@@ -146,10 +158,14 @@ export function App() {
     const search = stateToSearch(filters, shortlist);
     const url = `${window.location.pathname}${search ? `?${search}` : ""}`;
     window.history.replaceState(null, "", url);
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify({ filters, shortlist }),
-    );
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({ filters, shortlist }),
+      );
+    } catch {
+      // The URL remains the source of truth when storage is unavailable.
+    }
   }, [filters, shortlist]);
 
   useEffect(() => {

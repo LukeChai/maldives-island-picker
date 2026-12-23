@@ -35,3 +35,46 @@ test("filter, shortlist, compare, and restore from a shared state", async ({
   await expect(page.locator(".compare-tray")).toContainText("候选 2/5");
   await expect(page).toHaveURL(/list=/);
 });
+
+test("keeps the full Maldives map visible on a narrow screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const mapBounds = await page.locator(".maldives-map").evaluate((svg) => {
+    const mapRect = svg.getBoundingClientRect();
+    const matrix = (svg as SVGSVGElement).getScreenCTM();
+
+    return {
+      map: {
+        left: mapRect.left,
+        right: mapRect.right,
+        top: mapRect.top,
+        bottom: mapRect.bottom,
+      },
+      topLeft: matrix
+        ? {
+            x: matrix.e,
+            y: matrix.f,
+          }
+        : null,
+      bottomRight: matrix
+        ? {
+            x: matrix.a * 960 + matrix.e,
+            y: matrix.d * 560 + matrix.f,
+          }
+        : null,
+    };
+  });
+
+  expect(mapBounds.topLeft).not.toBeNull();
+  expect(mapBounds.bottomRight).not.toBeNull();
+  expect(mapBounds.topLeft?.x).toBeGreaterThanOrEqual(mapBounds.map.left - 1);
+  expect(mapBounds.topLeft?.y).toBeGreaterThanOrEqual(mapBounds.map.top - 1);
+  expect(mapBounds.bottomRight?.x).toBeLessThanOrEqual(
+    mapBounds.map.right + 1,
+  );
+  expect(mapBounds.bottomRight?.y).toBeLessThanOrEqual(
+    mapBounds.map.bottom + 1,
+  );
+});

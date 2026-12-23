@@ -102,7 +102,7 @@ export function MapPanel({
         <svg
           className="maldives-map"
           viewBox={`0 0 ${mapWidth} ${mapHeight}`}
-          preserveAspectRatio="xMidYMid slice"
+          preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-labelledby="map-title map-description"
         >

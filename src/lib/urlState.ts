@@ -6,6 +6,59 @@ import {
   transferModes,
 } from "../data/types";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sanitizeList<T extends string | number>(
+  value: unknown,
+  allowed: readonly T[],
+  limit = allowed.length,
+): T[] {
+  if (!Array.isArray(value)) return [];
+
+  return [
+    ...new Set(
+      value.filter((item): item is T => allowed.includes(item as T)),
+    ),
+  ].slice(0, limit);
+}
+
+export function sanitizeFilters(
+  value: unknown,
+  fallback: FilterState,
+): FilterState {
+  if (!isRecord(value)) return fallback;
+
+  return {
+    query:
+      typeof value.query === "string" ? value.query : fallback.query,
+    budget:
+      typeof value.budget === "number" &&
+      Number.isFinite(value.budget) &&
+      value.budget > 0
+        ? value.budget
+        : fallback.budget,
+    season:
+      value.season === "low" || value.season === "peak"
+        ? value.season
+        : fallback.season,
+    stars: sanitizeList(value.stars, [4, 5] as const),
+    transfers: sanitizeList(value.transfers, transferModes),
+    mealPlans: sanitizeList(value.mealPlans, mealPlans),
+    rooms: sanitizeList(value.rooms, roomTags),
+    familyOnly:
+      typeof value.familyOnly === "boolean"
+        ? value.familyOnly
+        : fallback.familyOnly,
+    houseReefOnly:
+      typeof value.houseReefOnly === "boolean"
+        ? value.houseReefOnly
+        : fallback.houseReefOnly,
+    preferences: sanitizeList(value.preferences, preferenceKeys, 3),
+  };
+}
+
 function parseList<T extends string>(value: string | null, allowed: readonly T[]) {
   if (!value) return [];
   return value
@@ -40,29 +93,33 @@ export function searchToState(
   fallback: FilterState,
 ): { filters: FilterState; shortlist: string[] } {
   const params = new URLSearchParams(search);
-  const budget = Number(params.get("budget"));
-  const season = params.get("season");
-  const stars = parseList(params.get("stars"), ["4", "5"] as const).map(
-    Number,
-  ) as Array<4 | 5>;
-
-  return {
-    filters: {
-      query: params.get("q") ?? fallback.query,
-      budget: Number.isFinite(budget) && budget > 0 ? budget : fallback.budget,
-      season: season === "low" || season === "peak" ? season : fallback.season,
-      stars,
+  const filters = sanitizeFilters(
+    {
+      query: params.get("q") || fallback.query,
+      budget: params.has("budget")
+        ? Number(params.get("budget"))
+        : fallback.budget,
+      season: params.get("season") || fallback.season,
+      stars: parseList(params.get("stars"), ["4", "5"] as const).map(Number),
       transfers: parseList(params.get("transfer"), transferModes),
       mealPlans: parseList(params.get("meals"), mealPlans),
       rooms: parseList(params.get("rooms"), roomTags),
       familyOnly: params.get("family") === "1",
       houseReefOnly: params.get("reef") === "1",
-      preferences: parseList(params.get("prefs"), preferenceKeys).slice(0, 3),
+      preferences: parseList(params.get("prefs"), preferenceKeys),
     },
-    shortlist: (params.get("list") ?? "")
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .slice(0, 5),
+    fallback,
+  );
+
+  return {
+    filters,
+    shortlist: [
+      ...new Set(
+        (params.get("list") ?? "")
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+      ),
+    ].slice(0, 5),
   };
 }
