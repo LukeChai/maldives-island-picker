@@ -1,0 +1,88 @@
+@layer legacy {
+:root {
+  font-family: "Archivo Variable", "Noto Sans SC Variable", "Noto Sans SC",
+    sans-serif;
+  color: #12333a;
+  background: #e8efeb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --paper: #f4f7f3;
+  --paper-strong: #fbfcf9;
+  --mist: #dce8e3;
+  --mist-strong: #c9d8d2;
+  --ink: #12333a;
+  --ink-soft: #537076;
+  --reef: #1f9c96;
+  --reef-dark: #167b76;
+  --reef-pale: #d8eeea;
+  --coral: #e46d4c;
+  --coral-pale: #fbe5dd;
+  --sand: #d5c39a;
+  --line: rgba(18, 51, 58, 0.13);
+  --line-strong: rgba(18, 51, 58, 0.22);
+  --shadow: 0 18px 46px rgba(18, 51, 58, 0.12);
+  --header-height: 72px;
+  --tray-height: 58px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px), var(--paper);
+  background-size: 28px 28px;
+  color: var(--ink);
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid rgba(228, 109, 76, 0.55);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+}
+
+p,
+h1,
+h2,
+h3,
+ul {
+  margin-top: 0;
+}
+
+svg {
+  display: block;
+}
+}

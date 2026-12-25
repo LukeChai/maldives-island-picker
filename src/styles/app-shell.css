@@ -1,0 +1,217 @@
+/* Atoll Edit visual system */
+
+:root {
+  font-family: "Noto Sans SC Variable", "Noto Sans SC", sans-serif;
+  color: #13343b;
+  background: #faf9f5;
+  --ae-bg: #faf9f5;
+  --ae-surface: #ffffff;
+  --ae-surface-low: #f3f1eb;
+  --ae-surface-mid: #ece9e1;
+  --ae-ink: #13343b;
+  --ae-ink-soft: #4b585e;
+  --ae-muted: #6e7b81;
+  --ae-excluded: #8a959a;
+  --ae-lagoon: #0d7a78;
+  --ae-lagoon-dark: #084c4b;
+  --ae-lagoon-soft: #d8f2f0;
+  --ae-lagoon-pale: #e2f2f4;
+  --ae-coral: #b54328;
+  --ae-coral-soft: #ffe8e2;
+  --ae-amber: #8a5a00;
+  --ae-amber-soft: #fef3c7;
+  --ae-line: #d5d9d8;
+  --ae-line-soft: #e8e6df;
+  --ae-shadow: 0 12px 32px rgba(19, 52, 59, 0.09);
+  --paper: var(--ae-bg);
+  --paper-strong: var(--ae-surface);
+  --mist: var(--ae-surface-mid);
+  --mist-strong: #d7dcd9;
+  --ink: var(--ae-ink);
+  --ink-soft: var(--ae-ink-soft);
+  --reef: var(--ae-lagoon);
+  --reef-dark: var(--ae-lagoon-dark);
+  --reef-pale: var(--ae-lagoon-soft);
+  --coral: var(--ae-coral);
+  --coral-pale: var(--ae-coral-soft);
+  --sand: #ede6d6;
+  --line: var(--ae-line-soft);
+  --line-strong: var(--ae-line);
+  --shadow: var(--ae-shadow);
+  --header-height: 56px;
+  --tray-height: 64px;
+}
+
+html {
+  background: var(--ae-bg);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--ae-bg);
+  color: var(--ae-ink);
+  font-family: "Noto Sans SC Variable", "Noto Sans SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid rgba(13, 122, 120, 0.42);
+  outline-offset: 2px;
+}
+
+button {
+  font-family: inherit;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c5cecb transparent;
+}
+
+.app-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ae-bg);
+}
+
+.app-header {
+  position: relative;
+  z-index: 50;
+  height: var(--header-height);
+  flex: 0 0 var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ae-line);
+  background: var(--ae-surface);
+  color: var(--ae-ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(13, 122, 120, 0.26);
+  border-radius: 50%;
+  background: var(--ae-lagoon-soft);
+  color: var(--ae-lagoon);
+}
+
+.brand-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.brand h1 {
+  margin: 0;
+  color: var(--ae-ink);
+  font-family: "Noto Serif SC Variable", "Noto Serif SC", serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.brand-copy > span {
+  color: var(--ae-muted);
+  font-family: "Red Hat Mono Variable", "Red Hat Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.header-note {
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  color: var(--ae-ink-soft);
+  font-size: 12px;
+}
+
+.header-note span {
+  white-space: nowrap;
+}
+
+.header-note span + span::before {
+  content: "";
+  position: static;
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  margin: 0 10px;
+  vertical-align: -2px;
+  border-radius: 0;
+  background: var(--ae-line);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-action {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--ae-line);
+  border-radius: 999px;
+  background: var(--ae-surface);
+  color: var(--ae-ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.header-action:hover {
+  border-color: #a7b5b8;
+  background: var(--ae-surface-low);
+}
+
+.header-action-favorites:not(:disabled) {
+  border-color: var(--ae-coral-soft);
+  background: var(--ae-coral-soft);
+  color: var(--ae-coral);
+}
+
+.header-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.header-action svg {
+  flex: 0 0 auto;
+}

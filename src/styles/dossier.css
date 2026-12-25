@@ -1,0 +1,432 @@
+.dossier-panel {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--ae-surface);
+}
+
+.right-rail > .dossier-panel {
+  flex: 1 1 auto;
+}
+
+.dossier-header {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--ae-line-soft);
+}
+
+.dossier-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dossier-heading > div:first-child {
+  min-width: 0;
+}
+
+.dossier-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dossier-match-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: "Red Hat Mono Variable", "Red Hat Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.dossier-match-badge.is-match {
+  background: var(--ae-lagoon-soft);
+  color: var(--ae-lagoon-dark);
+}
+
+.dossier-match-badge.is-excluded {
+  background: #eef0ef;
+  color: #69777c;
+}
+
+.dossier-positioning {
+  color: var(--ae-muted);
+  font-size: 9px;
+}
+
+.dossier-title {
+  margin: 7px 0 3px;
+  color: var(--ae-ink);
+  font-family: "Noto Serif SC Variable", "Noto Serif SC", serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.dossier-location {
+  margin: 0;
+  color: var(--ae-muted);
+  font-size: 10px;
+}
+
+.dossier-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--ae-line);
+  border-radius: 50%;
+  background: var(--ae-surface);
+  color: var(--ae-ink);
+  cursor: pointer;
+}
+
+.dossier-close:hover {
+  background: var(--ae-surface-low);
+}
+
+.dossier-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.dossier-favorite-button,
+.dossier-link-button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dossier-favorite-button {
+  border: 1px solid var(--ae-coral);
+  background: var(--ae-coral);
+  color: #fff;
+}
+
+.dossier-favorite-button.is-favorite {
+  border-color: #edc3ba;
+  background: var(--ae-coral-soft);
+  color: var(--ae-coral);
+}
+
+.dossier-favorite-button:disabled {
+  border-color: var(--ae-line);
+  background: var(--ae-surface-low);
+  color: var(--ae-muted);
+  cursor: not-allowed;
+}
+
+.dossier-link-button {
+  border: 1px solid var(--ae-line);
+  background: var(--ae-surface);
+  color: var(--ae-ink);
+  text-decoration: none;
+}
+
+.dossier-link-button:hover {
+  background: var(--ae-surface-low);
+}
+
+.dossier-content {
+  padding: 12px 16px 26px;
+}
+
+.dossier-feature-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dossier-feature {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--ae-line-soft);
+  border-radius: 7px;
+  background: var(--ae-bg);
+}
+
+.dossier-feature-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ae-muted);
+  font-size: 9px;
+}
+
+.dossier-feature-label svg {
+  color: var(--ae-lagoon);
+}
+
+.dossier-budget-lines {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.dossier-budget-line {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dossier-budget-label {
+  color: var(--ae-muted);
+  font-size: 8px;
+}
+
+.dossier-budget-value,
+.dossier-feature-value {
+  color: var(--ae-ink);
+  font-family: "Red Hat Mono Variable", "Red Hat Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.dossier-feature-value {
+  display: block;
+  margin-top: 9px;
+}
+
+.dossier-feature-note {
+  margin: 6px 0 0;
+  color: var(--ae-muted);
+  font-size: 8px;
+  line-height: 1.55;
+}
+
+.dossier-match-callout {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #c9dfdc;
+  border-radius: 7px;
+  background: #f4faf9;
+}
+
+.dossier-match-callout.is-excluded {
+  border-color: #e5d8ae;
+  background: #fffaf0;
+}
+
+.dossier-callout-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ae-lagoon-dark);
+}
+
+.dossier-match-callout.is-excluded .dossier-callout-heading {
+  color: var(--ae-amber);
+}
+
+.dossier-callout-heading h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dossier-reason-list {
+  margin: 8px 0 0;
+  padding-left: 17px;
+  color: var(--ae-ink-soft);
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.dossier-reason-list li + li {
+  margin-top: 3px;
+}
+
+.dossier-tradeoff {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(13, 122, 120, 0.13);
+  color: var(--ae-ink-soft);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.dossier-match-callout.is-excluded .dossier-tradeoff {
+  border-top-color: rgba(138, 90, 0, 0.14);
+}
+
+.dossier-tradeoff strong {
+  display: block;
+  color: var(--ae-ink);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.dossier-tradeoff p {
+  margin: 3px 0 0;
+}
+
+.dossier-section {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--ae-line-soft);
+}
+
+.dossier-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.dossier-section-heading h3 {
+  margin: 0;
+  color: var(--ae-ink);
+  font-family: "Noto Serif SC Variable", "Noto Serif SC", serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dossier-section-heading span {
+  color: var(--ae-muted);
+  font-size: 8px;
+}
+
+.dossier-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.dossier-score-card {
+  padding: 8px;
+  border: 1px solid var(--ae-line-soft);
+  border-radius: 6px;
+  background: var(--ae-bg);
+}
+
+.dossier-score-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ae-ink-soft);
+  font-size: 9px;
+}
+
+.dossier-score-heading strong {
+  color: var(--ae-lagoon);
+  font-family: "Red Hat Mono Variable", "Red Hat Mono", monospace;
+  font-size: 10px;
+}
+
+.dossier-score-track {
+  height: 3px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfe7e4;
+}
+
+.dossier-score-track span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--ae-lagoon);
+}
+
+.dossier-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dossier-tag-list span {
+  padding: 3px 7px;
+  border: 1px solid var(--ae-line);
+  border-radius: 999px;
+  background: var(--ae-bg);
+  color: var(--ae-ink-soft);
+  font-size: 8px;
+}
+
+.dossier-spec-list {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0;
+}
+
+.dossier-spec-list > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 9px;
+}
+
+.dossier-spec-list dt {
+  color: var(--ae-muted);
+}
+
+.dossier-spec-list dd {
+  margin: 0;
+  color: var(--ae-ink);
+}
+
+.dossier-fit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.dossier-mini-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 5px;
+  color: var(--ae-lagoon-dark);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.dossier-fit-grid > div:last-child .dossier-mini-label {
+  color: var(--ae-amber);
+}
+
+.dossier-fit-list {
+  margin: 0;
+  padding-left: 15px;
+  color: var(--ae-ink-soft);
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+.dossier-fit-list li + li {
+  margin-top: 2px;
+}
+
+.dossier-not-for {
+  margin: 10px 0 0;
+  padding: 8px 9px;
+  border: 1px solid var(--ae-line-soft);
+  border-radius: 6px;
+  background: var(--ae-bg);
+  color: var(--ae-ink-soft);
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+.dossier-not-for strong {
+  margin-right: 5px;
+  color: var(--ae-amber);
+  font-weight: 600;
+}

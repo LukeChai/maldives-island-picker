@@ -6,8 +6,9 @@ This repository is a static Vite, React 19, and TypeScript application for
 filtering and comparing Maldives resorts. Application composition and state
 live in `src/App.tsx`. UI components are in `src/components/`, domain types and
 curated resort data are in `src/data/`, and filtering plus URL-state logic are
-in `src/lib/`. Styling is centralized in `src/styles.css`. Playwright tests are
-in `e2e/`; Vitest tests sit beside the code they cover.
+in `src/lib/`. The ordered stylesheet entry is `src/styles.css`; component-level
+rules live under `src/styles/`. Playwright tests are in `e2e/`; Vitest tests sit
+beside the code they cover.
 
 ## Build, Test, and Development Commands
 
@@ -31,7 +32,7 @@ domain logic, and React function components. Components use `PascalCase`;
 functions, variables, and file names use `camelCase` except component files.
 Keep filter values aligned with the Zod-backed enums in `src/data/types.ts`.
 Preserve the existing visual tokens and responsive conventions in
-`src/styles.css`.
+`src/styles.css` and `src/styles/`.
 
 ## Testing Guidelines
 

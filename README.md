@@ -85,7 +85,8 @@ src/
 ├── lib/               # 筛选评分、URL 状态
 ├── assets/            # 本地环礁 GeoJSON
 ├── App.tsx            # 应用状态与页面组合
-└── styles.css         # 响应式视觉系统
+├── styles.css         # 有序样式入口
+└── styles/            # 基础、组件、覆盖层与响应式样式
 
 e2e/                   # Playwright 端到端测试
 docs/
