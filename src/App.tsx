@@ -1,5 +1,5 @@
 import {
-  GitCompareArrows,
+  Heart,
   List,
   Map,
   SlidersHorizontal,
@@ -8,18 +8,17 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CompareTray } from "./components/CompareTray";
+import { EmptyRecovery } from "./components/EmptyRecovery";
 import { FilterPanel } from "./components/FilterPanel";
+import { IslandBrowser } from "./components/IslandBrowser";
 import { IslandDetail } from "./components/IslandDetail";
 import { MapPanel } from "./components/MapPanel";
 import { islands } from "./data/islands";
-import {
-  type FilterState,
-  type MatchResult,
-  transferLabels,
-} from "./data/types";
+import type { FilterState } from "./data/types";
 import {
   applyFilters,
   createDefaultFilters,
+  getRecoverySuggestions,
   maxPeakBudget,
 } from "./lib/filter";
 import {
@@ -28,19 +27,26 @@ import {
   stateToSearch,
 } from "./lib/urlState";
 
-const storageKey = "maldives-island-picker-state-v1";
+const storageKey = "maldives-island-picker-state-v2";
 const roundedMax = Math.ceil(maxPeakBudget(islands) / 500) * 500;
 const defaultFilters = createDefaultFilters(roundedMax);
+const validIslandIds = new Set(islands.map((island) => island.id));
 
-function sanitizeShortlist(value: unknown): string[] {
+type RightRail = "list" | "detail" | "closed";
+type MobileView = "map" | "list";
+
+function shouldStartWithRailClosed() {
+  return window.innerWidth <= 820;
+}
+
+function sanitizeFavorites(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
 
   return [
     ...new Set(
       value.filter(
         (id): id is string =>
-          typeof id === "string" &&
-          islands.some((island) => island.id === id),
+          typeof id === "string" && validIslandIds.has(id),
       ),
     ),
   ].slice(0, 5);
@@ -49,14 +55,14 @@ function sanitizeShortlist(value: unknown): string[] {
 function getInitialState() {
   const fallback = {
     filters: defaultFilters,
-    shortlist: [] as string[],
+    favorites: [] as string[],
   };
 
   if (window.location.search) {
     const parsed = searchToState(window.location.search, defaultFilters);
     return {
-      ...parsed,
-      shortlist: sanitizeShortlist(parsed.shortlist),
+      filters: parsed.filters,
+      favorites: sanitizeFavorites(parsed.favorites),
     };
   }
 
@@ -68,81 +74,37 @@ function getInitialState() {
     const record = parsed as Record<string, unknown>;
     return {
       filters: sanitizeFilters(record.filters, defaultFilters),
-      shortlist: sanitizeShortlist(record.shortlist),
+      favorites: sanitizeFavorites(record.favorites),
     };
   } catch {
     return fallback;
   }
 }
 
-function ResultList({
-  results,
-  selectedId,
-  shortlist,
-  onSelect,
-}: {
-  results: MatchResult[];
-  selectedId: string | null;
-  shortlist: string[];
-  onSelect: (id: string) => void;
-}) {
-  return (
-    <section className="result-list" aria-label="筛选结果列表">
-      <div className="result-list-heading">
-        <div>
-          <p className="section-label">筛选结果</p>
-          <h1>按匹配度浏览</h1>
-        </div>
-        <span>{results.filter((result) => result.isMatch).length} 座岛</span>
-      </div>
-      <div className="result-list-items">
-        {results.map((result) => {
-          const island = result.island;
-          return (
-            <button
-              type="button"
-              key={island.id}
-              className={`result-row ${
-                island.id === selectedId ? "selected" : ""
-              } ${result.isMatch ? "" : "excluded"}`}
-              onClick={() => onSelect(island.id)}
-            >
-              <span className="result-index">
-                {result.score === null ? "—" : result.score}
-                {result.score === null ? null : <small>%</small>}
-              </span>
-              <span className="result-main">
-                <strong>
-                  {island.nameZh}
-                  {shortlist.includes(island.id) && <i>候选</i>}
-                </strong>
-                <small>{island.name}</small>
-                <span>
-                  {island.atollZh} · {transferLabels[island.transfer.mode]}
-                </span>
-              </span>
-              <span className="result-budget">
-                <strong>
-                  ${island.budget.peak.min.toLocaleString("en-US")}+
-                </strong>
-                <small>旺季 4 晚</small>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+function countActiveFilters(filters: FilterState) {
+  return [
+    filters.query.trim().length > 0,
+    filters.budget < roundedMax,
+    filters.season === "low",
+    filters.stars.length > 0,
+    filters.transfers.length > 0,
+    filters.mealPlans.length > 0,
+    filters.rooms.length > 0,
+    filters.familyOnly,
+    filters.houseReefOnly,
+    filters.preferences.length > 0,
+  ].filter(Boolean).length;
 }
 
 export function App() {
   const initial = useMemo(getInitialState, []);
   const [filters, setFilters] = useState<FilterState>(initial.filters);
-  const [shortlist, setShortlist] = useState<string[]>(initial.shortlist);
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initial.shortlist[0] ?? null,
+  const [favorites, setFavorites] = useState<string[]>(initial.favorites);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [rightRail, setRightRail] = useState<RightRail>(() =>
+    shouldStartWithRailClosed() ? "closed" : "list",
   );
-  const [mobileView, setMobileView] = useState<"map" | "list">("map");
+  const [mobileView, setMobileView] = useState<MobileView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -150,23 +112,29 @@ export function App() {
   const resultCount = results.filter((result) => result.isMatch).length;
   const selectedResult =
     results.find((result) => result.island.id === selectedId) ?? null;
-  const shortlistIslands = shortlist
+  const favoriteIslands = favorites
     .map((id) => islands.find((island) => island.id === id))
     .filter((island): island is (typeof islands)[number] => Boolean(island));
+  const recoverySuggestions = useMemo(
+    () =>
+      resultCount === 0 ? getRecoverySuggestions(islands, filters) : [],
+    [filters, resultCount],
+  );
+  const activeFilterCount = countActiveFilters(filters);
 
   useEffect(() => {
-    const search = stateToSearch(filters, shortlist);
+    const search = stateToSearch(filters, favorites);
     const url = `${window.location.pathname}${search ? `?${search}` : ""}`;
     window.history.replaceState(null, "", url);
     try {
       window.localStorage.setItem(
         storageKey,
-        JSON.stringify({ filters, shortlist }),
+        JSON.stringify({ filters, favorites }),
       );
     } catch {
-      // The URL remains the source of truth when storage is unavailable.
+      // The URL remains usable when storage is blocked or full.
     }
-  }, [filters, shortlist]);
+  }, [favorites, filters]);
 
   useEffect(() => {
     document.body.classList.toggle(
@@ -177,11 +145,17 @@ export function App() {
   }, [compareOpen, filtersOpen]);
 
   useEffect(() => {
-    if (shortlist.length < 2 && compareOpen) setCompareOpen(false);
-  }, [compareOpen, shortlist.length]);
+    if (favorites.length < 2 && compareOpen) setCompareOpen(false);
+  }, [compareOpen, favorites.length]);
 
-  const toggleShortlist = (id: string) => {
-    setShortlist((current) => {
+  const resetFilters = () => {
+    setFilters(defaultFilters);
+    setSelectedId(null);
+    setRightRail("list");
+  };
+
+  const toggleFavorite = (id: string) => {
+    setFavorites((current) => {
       if (current.includes(id)) {
         return current.filter((item) => item !== id);
       }
@@ -192,44 +166,76 @@ export function App() {
 
   const selectIsland = (id: string) => {
     setSelectedId(id);
+    setRightRail("detail");
     setFiltersOpen(false);
   };
 
+  const openRightRail = () => {
+    setRightRail("list");
+    setSelectedId(null);
+  };
+
   return (
-    <div className={`app-shell ${shortlist.length ? "has-candidates" : ""}`}>
+    <div className={`app-shell ${rightRail === "closed" ? "rail-closed" : ""}`}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <Waves size={22} />
+            <Waves size={20} />
           </span>
-          <div>
-            <p>Maldives</p>
-            <h1>选岛工作台</h1>
+          <div className="brand-copy">
+            <h1>马代选岛志</h1>
+            <span>Atoll Edit</span>
           </div>
         </div>
+
         <p className="header-note">
-          <span>36 座度假岛</span>
-          <span>编辑策展 · 2026.12.23</span>
+          <span>36 座策展海岛</span>
+          <span>2026.12 核验</span>
         </p>
+
         <div className="header-actions">
           <button
             type="button"
-            className="mobile-action"
+            className="header-action"
             onClick={() => setFiltersOpen(true)}
+            aria-label="打开筛选"
           >
-            <SlidersHorizontal size={17} />
-            筛选
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>
+              筛选
+              {activeFilterCount ? ` (${activeFilterCount})` : ""}
+            </span>
           </button>
           <button
             type="button"
-            className="mobile-action"
+            className="header-action header-action-favorites"
             onClick={() => {
-              if (shortlist.length >= 2) setCompareOpen(true);
+              if (favorites.length >= 2) setCompareOpen(true);
             }}
-            disabled={shortlist.length < 2}
+            disabled={favorites.length < 2}
           >
-            <GitCompareArrows size={17} />
-            候选 {shortlist.length}
+            <Heart
+              size={16}
+              fill={favorites.length ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+            <span>心仪 {favorites.length}/5</span>
+          </button>
+          <button
+            type="button"
+            className="header-action header-rail-toggle"
+            onClick={() => {
+              if (rightRail === "closed") openRightRail();
+              else setRightRail("closed");
+            }}
+            aria-label={rightRail === "closed" ? "打开岛屿栏" : "收起岛屿栏"}
+          >
+            {rightRail === "closed" ? (
+              <List size={16} aria-hidden="true" />
+            ) : (
+              <X size={16} aria-hidden="true" />
+            )}
+            <span>{rightRail === "closed" ? "打开列表" : "收起"}</span>
           </button>
         </div>
       </header>
@@ -244,18 +250,17 @@ export function App() {
               onClick={() => setFiltersOpen(false)}
               aria-label="关闭筛选"
             >
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
           <FilterPanel
             filters={filters}
             maxBudget={roundedMax}
             resultCount={resultCount}
+            activeCount={activeFilterCount}
             onChange={setFilters}
-            onReset={() => {
-              setFilters(defaultFilters);
-              setSelectedId(null);
-            }}
+            onReset={resetFilters}
+            onApply={() => setFiltersOpen(false)}
           />
         </div>
         {filtersOpen && (
@@ -267,92 +272,133 @@ export function App() {
           />
         )}
 
-        <div className="center-column">
-          <div className="mobile-view-switch" aria-label="地图或列表视图">
-            <button
-              type="button"
-              className={mobileView === "map" ? "active" : ""}
-              onClick={() => setMobileView("map")}
+        <section className="center-column" aria-label="地图与岛屿列表">
+          <div className="mobile-view-bar">
+            <div
+              className="mobile-view-switch"
+              role="tablist"
+              aria-label="地图或列表视图"
             >
-              <Map size={16} />
-              地图
-            </button>
-            <button
-              type="button"
-              className={mobileView === "list" ? "active" : ""}
-              onClick={() => setMobileView("list")}
-            >
-              <List size={16} />
-              列表
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileView === "map"}
+                className={mobileView === "map" ? "active" : ""}
+                onClick={() => {
+                  setMobileView("map");
+                  setRightRail("closed");
+                }}
+              >
+                <Map size={15} aria-hidden="true" />
+                海图探索
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileView === "list"}
+                className={mobileView === "list" ? "active" : ""}
+                onClick={() => {
+                  setMobileView("list");
+                  setRightRail("closed");
+                }}
+              >
+                <List size={15} aria-hidden="true" />
+                岛屿列表
+              </button>
+            </div>
           </div>
 
           <div
-            className={`view-pane ${
+            className={`view-pane map-view-pane ${
               mobileView === "map" ? "" : "mobile-hidden"
             }`}
           >
             <MapPanel
               results={results}
-              shortlist={shortlist}
+              favorites={favorites}
               selectedId={selectedId}
-              onSelect={selectIsland}
-            />
-          </div>
-          <div
-            className={`view-pane ${
-              mobileView === "list" ? "" : "mobile-hidden"
-            }`}
-          >
-            <ResultList
-              results={results}
-              selectedId={selectedId}
-              shortlist={shortlist}
               onSelect={selectIsland}
             />
           </div>
 
-          {resultCount === 0 && (
-            <div className="empty-result">
-              <p className="section-label">没有完全符合的岛</p>
-              <h2>放宽一个硬条件，再继续比较。</h2>
-              <button
-                type="button"
-                className="compare-button"
-                onClick={() => setFilters(defaultFilters)}
-              >
-                恢复默认条件
-              </button>
+          {mobileView === "list" && (
+            <div className="view-pane mobile-browser-pane">
+              <IslandBrowser
+                results={results}
+                selectedId={selectedId}
+                favorites={favorites}
+                onSelect={selectIsland}
+              />
             </div>
           )}
-        </div>
 
-        <div
-          className={`detail-drawer ${selectedResult ? "open" : ""}`}
+          {resultCount === 0 && (
+            <EmptyRecovery
+              suggestions={recoverySuggestions}
+              onApply={(nextFilters) => {
+                setFilters(nextFilters);
+                setSelectedId(null);
+                setRightRail("list");
+              }}
+              onReset={resetFilters}
+            />
+          )}
+        </section>
+
+        <aside
+          className={`right-rail is-${rightRail}`}
           aria-live="polite"
         >
-          <IslandDetail
-            result={selectedResult}
-            inShortlist={
-              selectedResult ? shortlist.includes(selectedResult.island.id) : false
-            }
-            shortlistFull={shortlist.length >= 5}
-            onToggleShortlist={toggleShortlist}
-            onClose={() => setSelectedId(null)}
-          />
-        </div>
+          {rightRail !== "closed" && (
+            <>
+              <div className="right-rail-toolbar">
+                <span>{rightRail === "detail" ? "岛屿档案" : "候选列表"}</span>
+                <button
+                  type="button"
+                  className="right-rail-close"
+                  onClick={() => setRightRail("closed")}
+                  aria-label="收起岛屿栏"
+                  title="收起岛屿栏"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              {rightRail === "detail" && selectedResult ? (
+                <IslandDetail
+                  result={selectedResult}
+                  inFavorites={favorites.includes(selectedResult.island.id)}
+                  favoritesFull={favorites.length >= 5}
+                  onToggleFavorite={toggleFavorite}
+                  onClose={() => {
+                    setSelectedId(null);
+                    setRightRail("list");
+                  }}
+                />
+              ) : (
+                <IslandBrowser
+                  results={results}
+                  selectedId={selectedId}
+                  favorites={favorites}
+                  onSelect={selectIsland}
+                />
+              )}
+            </>
+          )}
+        </aside>
       </main>
 
       <CompareTray
-        islands={shortlistIslands}
+        islands={favoriteIslands}
         open={compareOpen}
-        onOpen={() => setCompareOpen(true)}
+        onOpen={() => {
+          if (favorites.length >= 2) setCompareOpen(true);
+        }}
         onClose={() => setCompareOpen(false)}
         onRemove={(id) => {
-          setShortlist((current) => current.filter((item) => item !== id));
+          setFavorites((current) => current.filter((item) => item !== id));
         }}
         onClear={() => {
-          setShortlist([]);
+          setFavorites([]);
           setCompareOpen(false);
         }}
       />

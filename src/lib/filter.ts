@@ -177,6 +177,108 @@ export function applyFilters(
     });
 }
 
+export interface RecoverySuggestion {
+  id: string;
+  label: string;
+  updatedFilters: FilterState;
+  addedMatches: number;
+}
+
+function matchCount(islands: Island[], filters: FilterState) {
+  return islands.filter((island) => scoreIsland(island, filters).isMatch)
+    .length;
+}
+
+export function getRecoverySuggestions(
+  islands: Island[],
+  filters: FilterState,
+): RecoverySuggestion[] {
+  const currentCount = matchCount(islands, filters);
+  const suggestions: RecoverySuggestion[] = [];
+  const addSuggestion = (
+    id: string,
+    label: string,
+    updatedFilters: FilterState,
+  ) => {
+    const addedMatches = matchCount(islands, updatedFilters) - currentCount;
+    if (addedMatches <= 0) return;
+    suggestions.push({ id, label, updatedFilters, addedMatches });
+  };
+
+  const hideReasonLabels = new Set<string>();
+  const budgetThresholds = [
+    ...new Set(
+      islands
+        .map((island) => island.budget[filters.season].min)
+        .filter((minimum) => minimum > filters.budget)
+        .map((minimum) => Math.ceil(minimum / 500) * 500),
+    ),
+  ].sort((a, b) => a - b);
+
+  for (const budget of budgetThresholds) {
+    const updatedFilters = { ...filters, budget };
+    if (matchCount(islands, updatedFilters) <= currentCount) continue;
+
+    addSuggestion(
+      "raise-budget",
+      `把预算放宽到 $${budget.toLocaleString("en-US")}`,
+      updatedFilters,
+    );
+    break;
+  }
+
+  if (filters.season === "peak") {
+    addSuggestion("switch-low-season", "改看淡季价格", {
+      ...filters,
+      season: "low",
+    });
+  }
+
+  if (filters.query) {
+    addSuggestion("clear-query", "清除搜索词", { ...filters, query: "" });
+  }
+  if (filters.stars.length) {
+    addSuggestion("clear-stars", "不限星级", { ...filters, stars: [] });
+  }
+  if (filters.transfers.length) {
+    addSuggestion("clear-transfers", "不限上岛方式", {
+      ...filters,
+      transfers: [],
+    });
+  }
+  if (filters.mealPlans.length) {
+    addSuggestion("clear-meals", "不限餐制", { ...filters, mealPlans: [] });
+  }
+  if (filters.rooms.length) {
+    addSuggestion("clear-rooms", "不限房型标签", { ...filters, rooms: [] });
+  }
+  if (filters.familyOnly) {
+    addSuggestion("clear-family", "不限制儿童入住", {
+      ...filters,
+      familyOnly: false,
+    });
+  }
+  if (filters.houseReefOnly) {
+    addSuggestion("clear-reef", "不要求明确房礁", {
+      ...filters,
+      houseReefOnly: false,
+    });
+  }
+
+  return suggestions
+    .filter((suggestion) => {
+      const key = JSON.stringify(suggestion.updatedFilters);
+      if (hideReasonLabels.has(key)) return false;
+      hideReasonLabels.add(key);
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        b.addedMatches - a.addedMatches || a.id.localeCompare(b.id),
+    )
+    .slice(0, 3);
+}
+
 export function maxPeakBudget(islands: Island[]) {
   return Math.max(...islands.map((island) => island.budget.peak.max));
 }

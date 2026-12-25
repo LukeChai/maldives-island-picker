@@ -4,6 +4,7 @@ import {
   applyFilters,
   createDefaultFilters,
   getExcludedReasons,
+  getRecoverySuggestions,
   scoreIsland,
 } from "./filter";
 
@@ -76,5 +77,54 @@ describe("island filtering and scoring", () => {
         matched[index].score ?? -1,
       );
     }
+  });
+
+  it("offers only additive one-step recovery suggestions", () => {
+    const filters = {
+      ...defaults,
+      query: "definitely-no-resort",
+    };
+    const suggestions = getRecoverySuggestions(islands, filters);
+
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(suggestions.length).toBeLessThanOrEqual(3);
+    for (const suggestion of suggestions) {
+      expect(suggestion.addedMatches).toBeGreaterThan(0);
+      expect(
+        applyFilters(islands, suggestion.updatedFilters).filter(
+          (result) => result.isMatch,
+        ).length,
+      ).toBe(
+        applyFilters(islands, filters).filter((result) => result.isMatch)
+          .length + suggestion.addedMatches,
+      );
+    }
+  });
+
+  it("finds a higher budget threshold when the nearest one cannot match", () => {
+    const target = [...islands].sort(
+      (left, right) => right.budget.peak.min - left.budget.peak.min,
+    )[0];
+    const lowestOtherMinimum = Math.min(
+      ...islands
+        .filter((island) => island.id !== target.id)
+        .map((island) => island.budget.peak.min),
+    );
+    const filters = {
+      ...defaults,
+      query: target.name,
+      budget: lowestOtherMinimum - 500,
+    };
+
+    const suggestions = getRecoverySuggestions(islands, filters);
+    const budgetSuggestion = suggestions.find(
+      (suggestion) => suggestion.id === "raise-budget",
+    );
+
+    expect(budgetSuggestion).toBeDefined();
+    expect(budgetSuggestion?.updatedFilters.budget).toBeGreaterThanOrEqual(
+      target.budget.peak.min,
+    );
+    expect(budgetSuggestion?.addedMatches).toBeGreaterThan(0);
   });
 });

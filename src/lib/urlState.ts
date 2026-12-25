@@ -68,7 +68,7 @@ function parseList<T extends string>(value: string | null, allowed: readonly T[]
 
 export function stateToSearch(
   filters: FilterState,
-  shortlist: string[],
+  favorites: string[],
 ): string {
   const params = new URLSearchParams();
   if (filters.query) params.set("q", filters.query);
@@ -84,14 +84,14 @@ export function stateToSearch(
   if (filters.houseReefOnly) params.set("reef", "1");
   if (filters.preferences.length)
     params.set("prefs", filters.preferences.join(","));
-  if (shortlist.length) params.set("list", shortlist.join(","));
+  if (favorites.length) params.set("favorites", favorites.join(","));
   return params.toString();
 }
 
 export function searchToState(
   search: string,
   fallback: FilterState,
-): { filters: FilterState; shortlist: string[] } {
+): { filters: FilterState; favorites: string[] } {
   const params = new URLSearchParams(search);
   const filters = sanitizeFilters(
     {
@@ -113,9 +113,9 @@ export function searchToState(
 
   return {
     filters,
-    shortlist: [
+    favorites: [
       ...new Set(
-        (params.get("list") ?? "")
+        (params.get("favorites") ?? "")
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean),

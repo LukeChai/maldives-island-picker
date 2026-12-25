@@ -14,8 +14,9 @@
     "verify": "npm run lint && npm test && npm run test:e2e && npm run build"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.2.8",
     "@fontsource-variable/noto-sans-sc": "^5.2.8",
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
+    "@fontsource-variable/red-hat-mono": "^5.3.1",
     "d3-geo": "^3.1.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

@@ -1,5 +1,6 @@
-import "@fontsource-variable/archivo";
 import "@fontsource-variable/noto-sans-sc";
+import "@fontsource-variable/noto-serif-sc";
+import "@fontsource-variable/red-hat-mono";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";

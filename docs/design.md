@@ -1,8 +1,8 @@
 # 马尔代夫选岛工作台设计文档
 
 **状态：** 已实现  
-**最后更新：** 2026-12-23  
-**对应计划：** [`docs/superpowers/plans/2026-12-23-maldives-island-picker.md`](superpowers/plans/2026-12-23-maldives-island-picker.md)
+**最后更新：** 2026-12-24
+**对应计划：** [`docs/superpowers/plans/2026-12-24-stitch-atoll-edit-redesign.md`](superpowers/plans/2026-12-24-stitch-atoll-edit-redesign.md)
 
 ## 1. 产品目标
 
@@ -12,8 +12,8 @@
 
 1. 让用户先用硬条件排除明显不合适的岛。
 2. 让用户理解每座岛为什么匹配、为什么被排除，以及需要接受什么取舍。
-3. 让用户把少量候选岛放在同一张表里比较。
-4. 让筛选条件和候选清单可通过 URL、刷新和本地存储恢复。
+3. 让用户把少量心仪收藏岛放在同一张表里比较。
+4. 让筛选条件和心仪收藏可通过 URL、刷新和本地存储恢复。
 
 ## 2. 范围
 
@@ -24,7 +24,7 @@
 - 最多 3 个旅行偏好，用于计算等权匹配分。
 - 地图与列表联动。
 - 岛屿详情、排除原因、取舍说明。
-- 最多 5 座候选岛的并排比较。
+- 最多 5 座心仪收藏岛的并排比较。
 - 桌面工作台与移动端地图/列表切换。
 - 通过 URL 查询参数和 `localStorage` 恢复状态。
 - 静态部署到 GitHub Pages。
@@ -43,12 +43,12 @@
 
 关键任务：
 
-1. 输入预算和季节口径，快速缩小候选范围。
+1. 输入预算和季节口径，快速缩小选择范围。
 2. 用上岛方式、餐制、房型、儿童政策和房礁做硬筛选。
 3. 选择少量偏好，查看匹配度排序与理由。
 4. 点选地图或列表中的岛，阅读预算、交通、自然条件和取舍。
-5. 加入候选清单，并排比较最多 5 座岛。
-6. 分享带有当前筛选和候选清单的链接。
+5. 加入心仪收藏，并排比较最多 5 座岛。
+6. 分享带有当前筛选和收藏清单的链接。
 
 ## 4. 体验原则
 
@@ -65,13 +65,13 @@
 - 主要取舍。
 - 预算口径和数据核验日期。
 
-### 4.3 桌面高密度，移动端分步操作
+### 4.3 桌面编辑式三栏，移动端分步操作
 
-桌面端使用“筛选 / 地图与列表 / 详情”三栏工作台。移动端将筛选和比较放入抽屉或覆盖层，并在地图与列表之间切换，避免三栏在窄屏上互相压缩。
+桌面端使用 308px 筛选栏、中央海图和 368px 动态右栏；右栏在排序列表、岛屿详情和收起状态之间切换。移动端将筛选和比较放入抽屉或覆盖层，并在地图与列表之间切换，避免三栏在窄屏上互相压缩。
 
 ### 4.4 状态可恢复
 
-筛选和候选清单同时写入 URL 和 `localStorage`。URL 优先于本地状态，适合分享；本地存储用于普通刷新恢复。恢复时必须逐字段校验，损坏数据退回到安全默认值；浏览器禁止写入本地存储时，应用仍通过 URL 正常工作。
+筛选和心仪收藏同时写入 URL 和 `localStorage`。URL 优先于本地状态，适合分享；本地存储用于普通刷新恢复。恢复时必须逐字段校验，损坏数据退回到安全默认值；浏览器禁止写入本地存储时，应用仍通过 URL 正常工作。
 
 ## 5. 信息架构
 
@@ -81,14 +81,17 @@
 Header
 ├── Brand
 ├── Data summary
-└── Mobile-only actions
+└── Filter and right-rail actions
 
 Workspace
 ├── FilterPanel
 ├── Center column
 │   ├── MapPanel
-│   └── ResultList
-├── IslandDetail drawer
+│   ├── Mobile ResultList
+│   └── EmptyRecovery
+├── Right rail
+│   ├── IslandBrowser
+│   └── IslandDetail
 └── CompareTray
 ```
 
@@ -96,8 +99,8 @@ Workspace
 
 - 顶部按钮打开筛选抽屉。
 - 地图与列表通过分段按钮切换。
-- 岛屿详情使用覆盖式抽屉。
-- 候选清单固定在底部，比较表在模态层中横向滚动。
+- 岛屿详情使用底部覆盖式抽屉。
+- 心仪收藏固定在底部，比较表在模态层中横向滚动。
 
 ## 6. 核心状态
 
@@ -106,8 +109,9 @@ Workspace
 ```ts
 type AppState = {
   filters: FilterState;
-  shortlist: string[];
+  favorites: string[];
   selectedId: string | null;
+  rightRail: "list" | "detail" | "closed";
   mobileView: "map" | "list";
   filtersOpen: boolean;
   compareOpen: boolean;
@@ -116,12 +120,12 @@ type AppState = {
 
 约束：
 
-- `shortlist` 最多 5 个有效岛 ID。
+- `favorites` 最多 5 个有效岛 ID。
 - `preferences` 最多 3 项。
-- 少于 2 个候选时不能打开比较表。
+- 少于 2 个收藏时不能打开比较表。
 - URL 中存在搜索参数时，URL 优先于本地存储。
 - 普通刷新时，本地存储作为回退。
-- 恢复的候选必须存在、唯一且最多 5 个。
+- 恢复的收藏必须存在、唯一且最多 5 个。
 - 任一筛选字段非法时只回退该字段，不让损坏状态进入渲染或评分流程。
 
 ## 7. URL 与本地存储契约
@@ -140,11 +144,11 @@ URL 参数：
 | `family` | 只看接受儿童的岛 | `family=1` |
 | `reef` | 只看有房礁的岛 | `reef=1` |
 | `prefs` | 最多 3 个偏好 | `prefs=snorkel,quiet` |
-| `list` | 最多 5 个候选岛 ID | `list=bandos,six-senses-laamu` |
+| `favorites` | 最多 5 个收藏岛 ID | `favorites=bandos,six-senses-laamu` |
 
-未知枚举值会被忽略；非法预算和季节会回退到默认值；超出上限的候选列表会被截断。应用层还会过滤不存在的岛 ID。
+旧的 `list` 参数会被忽略，不做隐式迁移。未知枚举值会被忽略；非法预算和季节会回退到默认值；超出上限的收藏列表会被截断。应用层还会过滤不存在的岛 ID。
 
-`localStorage` key：`maldives-island-picker-state-v1`。
+`localStorage` key：`maldives-island-picker-state-v2`。v1 状态不会被读取。
 
 本地状态是未受信任输入。读取阶段要求根对象可解析，并按字段校验：
 
@@ -154,7 +158,7 @@ URL 参数：
 - 星级、交通、餐制、房型和偏好只保留白名单值；偏好最多 3 项。
 - 布尔字段只接受布尔值。
 
-损坏 JSON、错误类型或未知字段值会按字段回退到默认筛选。候选 ID 在应用层按当前岛屿集合过滤、去重并截断到 5 项。`localStorage.setItem` 失败不会中断渲染或 URL 更新。
+损坏 JSON、错误类型或未知字段值会按字段回退到默认筛选。收藏 ID 在应用层按当前岛屿集合过滤、去重并截断到 5 项。`localStorage.setItem` 失败不会中断渲染或 URL 更新。
 
 ## 8. 数据模型
 
@@ -209,38 +213,45 @@ score = round(sum(preferenceValue) / (preferenceCount * 5) * 100)
 2. 有偏好时，分数高的优先。
 3. 同分按英文岛名排序。
 
+### 9.3 空结果恢复
+
+没有完全匹配的岛时，恢复建议只提供能单独放宽一个条件并立即新增真实匹配的行动。建议按新增匹配数排序，最多显示 3 项；若任何单项修改都无法解锁结果，则提示用户重置全部条件。
+
 ## 10. 地图设计
 
 - 使用本地 GeoJSON 环礁轮廓，不依赖运行时地图服务。
-- 使用 `d3-geo` 的 identity projection 将经纬度拟合到固定 viewBox。
+- 使用 `d3-geo` 的 identity projection 将经纬度拟合到纵向海图 viewBox。
 - 窄屏使用 `meet` 保持完整 viewBox 可见，不裁掉地图横向范围。
 - 快艇、水飞、内飞使用不同标记形状。
-- 已匹配、已排除、已选中和候选状态通过颜色和外环区分。
+- 已匹配、已排除、已选中和收藏状态通过颜色和外环区分。
 - 选中岛从 Velana 机场绘制示意航线。
 - 支持缩放、重置、键盘选择和屏幕阅读器文字列表。
 
-## 11. 候选与比较
+## 11. 心仪收藏与比较
 
-- 候选岛从详情加入或移除。
+- 收藏岛从详情加入或移除，也可在底部收藏胶囊中移除。
 - 达到 5 座后禁止继续添加，并保留“先移除”的提示。
 - 比较表展示预算、交通、星级、沙滩、浮潜、房型、餐制、儿童政策和主要取舍。
-- 比较表不改变筛选状态。
+- 比较表不改变筛选状态，首列在窄屏横向滚动时保持固定。
 
 ## 12. 视觉系统
 
-- 主色：深海墨绿 `#12333a`。
-- 强调色：珊瑚橙 `#e46d4c`。
-- 水域与成功状态：礁湖青 `#1f9c96`。
-- 字体：Archivo Variable + Noto Sans SC Variable。
-- 视觉语言来自地图、网格和纸张工作台，不使用未经授权酒店照片。
-- 正文和控件应保持清晰对比、可见焦点和稳定尺寸。
+- 背景：暖海岸纸 `#faf9f5`。
+- 主色：海岸墨 `#13343b`。
+- 水域与匹配状态：礁湖青 `#0d7a78`。
+- 收藏与比较强调：珊瑚红 `#b54328`。
+- 警告与预算取舍：琥珀 `#8a5a00`。
+- 字体：Noto Serif SC 标题、Noto Sans SC 界面正文、Red Hat Mono 数字数据。
+- 浅色顶栏、细描边、克制的面板层级；不使用酒店照片、蓝紫渐变、玻璃拟态或厚重阴影。
+- 正文和控件最小字号为 13px，主要控件为 14px；数字列使用等宽数字。
+- 桌面面板圆角不超过 14px，按钮和输入使用稳定的最小高度，避免状态切换引发布局跳动。
 
 ## 13. 无障碍
 
 - 所有图标按钮提供可读 `aria-label` 或可见文本。
 - 地图提供 `role="img"`、标题、描述和隐藏文字列表。
 - 地图标记支持 Enter 和 Space 键选择。
-- 筛选按钮使用 `aria-pressed`，比较层使用 `dialog` 和 `aria-modal`。
+- 筛选按钮使用 `aria-pressed`，比较层使用 `dialog`、`aria-modal` 和可读标题。
 - 页面提供全局 `:focus-visible` 样式。
 - 移动抽屉和比较层打开时锁定 body 滚动。
 
@@ -252,7 +263,7 @@ score = round(sum(preferenceValue) / (preferenceCount * 5) * 100)
 
 - 数据：`npm test -- src/data/islands.test.ts`
 - 筛选/评分：`npm test -- src/lib/filter.test.ts`
-- URL 状态：`npm test -- src/lib/urlState.test.ts`
+- URL 与收藏状态：`npm test -- src/lib/urlState.test.ts`
 - React 交互与本地状态恢复：`npm test -- src/App.test.tsx`
 - 移动地图、响应式与端到端流程：`npm run test:e2e`
 - 类型与构建：`npm run lint`、`npm run build`
@@ -273,7 +284,7 @@ npm run verify
 - Vite 使用 `base: "./"`，兼容 GitHub Pages 仓库子路径。
 - GitHub Actions 在 `main` push 后验证、构建并部署 `dist`。
 - 无后端、账户、Cookie 或用例追踪。
-- 用户筛选和候选信息只保存在 URL 与当前浏览器。
+- 用户筛选和心仪收藏只保存在 URL 与当前浏览器。
 
 ## 16. 已知限制
 

@@ -3,7 +3,7 @@ import { createDefaultFilters } from "./filter";
 import { searchToState, stateToSearch } from "./urlState";
 
 describe("shareable URL state", () => {
-  it("round-trips filters and a shortlist through the query string", () => {
+  it("round-trips filters and favorites through the favorites query string", () => {
     const fallback = createDefaultFilters(50_000);
     const filters = {
       ...fallback,
@@ -22,14 +22,16 @@ describe("shareable URL state", () => {
     const search = stateToSearch(filters, ["bandos", "villa-nautica"]);
     expect(searchToState(search, fallback)).toEqual({
       filters,
-      shortlist: ["bandos", "villa-nautica"],
+      favorites: ["bandos", "villa-nautica"],
     });
+    expect(search).toContain("favorites=bandos%2Cvilla-nautica");
+    expect(search).not.toContain("list=");
   });
 
-  it("sanitizes unknown options and caps shared shortlists at five", () => {
+  it("ignores the old list parameter and caps shared favorites at five", () => {
     const fallback = createDefaultFilters(50_000);
     const state = searchToState(
-      "?budget=oops&season=monsoon&stars=3%2C4%2C5&transfer=rocket&prefs=beach%2Cunknown&list=a%2Cb%2Cc%2Cd%2Ce%2Cf",
+      "?budget=oops&season=monsoon&stars=3%2C4%2C5&transfer=rocket&prefs=beach%2Cunknown&list=old&favorites=a%2Cb%2Cc%2Cd%2Ce%2Cf",
       fallback,
     );
 
@@ -38,6 +40,6 @@ describe("shareable URL state", () => {
     expect(state.filters.stars).toEqual([4, 5]);
     expect(state.filters.transfers).toEqual([]);
     expect(state.filters.preferences).toEqual(["beach"]);
-    expect(state.shortlist).toHaveLength(5);
+    expect(state.favorites).toEqual(["a", "b", "c", "d", "e"]);
   });
 });

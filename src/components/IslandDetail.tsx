@@ -1,9 +1,11 @@
 import {
   Check,
   ExternalLink,
-  Plus,
+  Heart,
+  Info,
   ShieldCheck,
-  Trash2,
+  Waves,
+  X,
 } from "lucide-react";
 import {
   type Island,
@@ -16,23 +18,11 @@ import {
 } from "../data/types";
 
 interface IslandDetailProps {
-  result: MatchResult | null;
-  inShortlist: boolean;
-  shortlistFull: boolean;
-  onToggleShortlist: (id: string) => void;
+  result: MatchResult;
+  inFavorites: boolean;
+  favoritesFull: boolean;
+  onToggleFavorite: (id: string) => void;
   onClose: () => void;
-}
-
-function Grade({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="grade-row">
-      <span>{label}</span>
-      <div className="grade-track" aria-hidden="true">
-        <i style={{ width: `${(value / 5) * 100}%` }} />
-      </div>
-      <strong>{value.toFixed(1)}</strong>
-    </div>
-  );
 }
 
 function BudgetLine({
@@ -43,183 +33,266 @@ function BudgetLine({
   range: { min: number; max: number };
 }) {
   return (
-    <div>
-      <span>{label}</span>
-      <strong>
-        ${range.min.toLocaleString("en-US")}–$
+    <div className="dossier-budget-line">
+      <span className="dossier-budget-label">{label}</span>
+      <strong className="dossier-budget-value">
+        ${range.min.toLocaleString("en-US")} – $
         {range.max.toLocaleString("en-US")}
       </strong>
     </div>
   );
 }
 
+function ScoreCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="dossier-score-card">
+      <div className="dossier-score-heading">
+        <span>{label}</span>
+        <strong>{value.toFixed(1)}</strong>
+      </div>
+      <div className="dossier-score-track" aria-hidden="true">
+        <span style={{ width: `${(value / 5) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export function IslandDetail({
   result,
-  inShortlist,
-  shortlistFull,
-  onToggleShortlist,
+  inFavorites,
+  favoritesFull,
+  onToggleFavorite,
   onClose,
 }: IslandDetailProps) {
-  if (!result) {
-    return (
-      <aside className="detail-panel detail-empty">
-        <p className="section-label">岛屿详情</p>
-        <h2>从地图或筛选结果中选择一座岛。</h2>
-        <p>这里会显示预算、交通、房型、自然条件和选择代价。</p>
-      </aside>
-    );
-  }
-
   const island: Island = result.island;
-  const addDisabled = shortlistFull && !inShortlist;
+  const favoriteDisabled = favoritesFull && !inFavorites;
+  const matchLabel = result.isMatch
+    ? result.score === null
+      ? "编辑推荐"
+      : `${result.score}% 匹配`
+    : "暂不匹配";
+  const calloutReasons = result.isMatch
+    ? result.reasons.length
+      ? result.reasons
+      : island.highlights
+    : result.excludedReasons;
+  const tradeoffSummary = result.tradeoffs.length
+    ? result.tradeoffs
+    : island.tradeoffs;
 
   return (
-    <aside className="detail-panel" aria-label={`${island.nameZh}详情`}>
-      <div className="detail-topbar">
-        <span className="atoll-pill">
-          {island.atollZh} · {island.region}
-        </span>
-        <button
-          type="button"
-          className="text-button"
-          onClick={onClose}
-          aria-label="关闭岛屿详情"
-        >
-          收起
-        </button>
-      </div>
-
-      <div className="detail-title">
-        <p>{island.name}</p>
-        <h2>{island.nameZh}</h2>
-        <div className="detail-meta">
-          <span>{island.starRating} 星</span>
-          <span>{positioningLabels[island.positioning]}</span>
-          <span>{result.score === null ? "编辑推荐" : `${result.score}% 匹配`}</span>
+    <aside
+      className={`dossier-panel ${
+        result.isMatch ? "dossier-matched" : "dossier-excluded"
+      }`}
+      aria-label={`${island.nameZh}详情`}
+    >
+      <header className="dossier-header">
+        <div className="dossier-heading">
+          <div>
+            <div className="dossier-status-row">
+              <span
+                className={`dossier-match-badge ${
+                  result.isMatch ? "is-match" : "is-excluded"
+                }`}
+              >
+                {matchLabel}
+              </span>
+              <span className="dossier-positioning">
+                {island.starRating} 星 ·{" "}
+                {positioningLabels[island.positioning]}
+              </span>
+            </div>
+            <h2 className="dossier-title">
+              {island.nameZh} / {island.name}
+            </h2>
+            <p className="dossier-location">
+              {island.atollZh} · {island.atoll} · {island.region}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="dossier-close"
+            onClick={onClose}
+            aria-label="关闭岛屿详情"
+            title="关闭详情"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-      </div>
 
-      <div className={`match-summary ${result.isMatch ? "" : "excluded"}`}>
-        <div>
-          <p className="section-label">
-            {result.isMatch ? "为什么值得看" : "为什么被排除"}
+        <div className="dossier-actions">
+          <button
+            type="button"
+            className={`dossier-favorite-button ${
+              inFavorites ? "is-favorite" : ""
+            }`}
+            onClick={() => onToggleFavorite(island.id)}
+            disabled={favoriteDisabled}
+            aria-pressed={inFavorites}
+            title={
+              favoriteDisabled
+                ? "心仪收藏已满，请先移除一座岛"
+                : inFavorites
+                  ? "移出心仪收藏"
+                  : "加入心仪收藏"
+            }
+          >
+            <Heart
+              size={17}
+              fill={inFavorites ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+            {inFavorites
+              ? "移出心仪收藏"
+              : favoriteDisabled
+                ? "心仪收藏已满 (5/5)"
+                : "加入心仪收藏"}
+          </button>
+          <a
+            className="dossier-link-button"
+            href={island.officialUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            官网核价
+            <ExternalLink size={15} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      <div className="dossier-content">
+        <section
+          className="dossier-feature-row"
+          aria-label="预算与上岛交通"
+        >
+          <div className="dossier-feature">
+            <div className="dossier-feature-label">
+              <ShieldCheck size={15} aria-hidden="true" />
+              5 天 4 晚参考
+            </div>
+            <div className="dossier-budget-lines">
+              <BudgetLine label="淡季" range={island.budget.low} />
+              <BudgetLine label="旺季" range={island.budget.peak} />
+            </div>
+            <p className="dossier-feature-note">
+              2 名成人住宿 · {transferFeeLabels[island.budget.transferFee]} ·{" "}
+              {island.verifiedAt} 核验
+            </p>
+          </div>
+
+          <div className="dossier-feature">
+            <div className="dossier-feature-label">
+              <Waves size={15} aria-hidden="true" />
+              上岛交通
+            </div>
+            <strong className="dossier-feature-value">
+              {transferLabels[island.transfer.mode]} · 约{" "}
+              {island.transfer.minutes} 分钟
+            </strong>
+            <p className="dossier-feature-note">{island.transfer.note}</p>
+          </div>
+        </section>
+
+        <section
+          className={`dossier-match-callout ${
+            result.isMatch ? "is-match" : "is-excluded"
+          }`}
+        >
+          <div className="dossier-callout-heading">
+            <Info size={16} aria-hidden="true" />
+            <h3>{result.isMatch ? "为什么适合你" : "为什么被排除"}</h3>
+          </div>
+          <ul className="dossier-reason-list">
+            {calloutReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+          <div className="dossier-tradeoff">
+            <strong>
+              {result.isMatch ? "需要接受的主要取舍" : "仍需留意的取舍"}
+            </strong>
+            <p>{tradeoffSummary.join("；")}</p>
+          </div>
+        </section>
+
+        <section className="dossier-section">
+          <div className="dossier-section-heading">
+            <h3>自然条件</h3>
+            <span>5 分制编辑评分</span>
+          </div>
+          <div className="dossier-score-grid">
+            <ScoreCard label="沙滩" value={island.grades.beach} />
+            <ScoreCard label="浮潜" value={island.grades.snorkel} />
+            <ScoreCard label="泻湖" value={island.grades.lagoon} />
+            <ScoreCard label="安静" value={island.grades.quiet} />
+          </div>
+        </section>
+
+        <section className="dossier-section">
+          <div className="dossier-section-heading">
+            <h3>房型与入住</h3>
+          </div>
+          <div className="dossier-tag-list">
+            {island.roomTags.map((room) => (
+              <span key={room}>{roomLabels[room]}</span>
+            ))}
+          </div>
+          <dl className="dossier-spec-list">
+            <div>
+              <dt>代表房型</dt>
+              <dd>{island.signatureRoom}</dd>
+            </div>
+            <div>
+              <dt>可选餐制</dt>
+              <dd>
+                {island.mealPlans
+                  .map((meal) => mealLabels[meal])
+                  .join(" / ")}
+              </dd>
+            </div>
+            <div>
+              <dt>儿童政策</dt>
+              <dd>
+                {island.kidsPolicy === "adults-only"
+                  ? "仅限成人"
+                  : "接受儿童"}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="dossier-section dossier-fit-section">
+          <div className="dossier-section-heading">
+            <h3>适合与取舍</h3>
+          </div>
+          <div className="dossier-fit-grid">
+            <div>
+              <h4 className="dossier-mini-label">
+                <Check size={14} aria-hidden="true" />
+                适合
+              </h4>
+              <ul className="dossier-fit-list">
+                {island.bestFor.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="dossier-mini-label">需要接受</h4>
+              <ul className="dossier-fit-list">
+                {island.tradeoffs.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="dossier-not-for">
+            <strong>可能不适合</strong>
+            {island.notFor.join("；")}
           </p>
-          {result.isMatch ? (
-            <ul>
-              {result.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          ) : (
-            <ul>
-              {result.excludedReasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <button
-          type="button"
-          className={`shortlist-button ${inShortlist ? "remove" : ""}`}
-          onClick={() => onToggleShortlist(island.id)}
-          disabled={addDisabled}
-          title={
-            addDisabled ? "候选已满，请先移除一座岛" : "加入或移出候选清单"
-          }
-        >
-          {inShortlist ? <Trash2 size={17} /> : <Plus size={17} />}
-          {inShortlist ? "移出候选" : "加入候选"}
-        </button>
+        </section>
       </div>
-
-      <section className="detail-section">
-        <div className="section-title-row">
-          <h3>5 天 4 晚参考预算</h3>
-          <span className="verified-label">
-            <ShieldCheck size={14} />
-            {island.verifiedAt}
-          </span>
-        </div>
-        <div className="budget-lines">
-          <BudgetLine label="淡季" range={island.budget.low} />
-          <BudgetLine label="旺季" range={island.budget.peak} />
-        </div>
-        <p className="field-note">
-          2 名成人住宿参考，{transferFeeLabels[island.budget.transferFee]}。
-        </p>
-      </section>
-
-      <section className="detail-section">
-        <h3>上岛交通</h3>
-        <div className="transfer-feature">
-          <strong>{transferLabels[island.transfer.mode]}</strong>
-          <span>约 {island.transfer.minutes} 分钟</span>
-        </div>
-        <p>{island.transfer.note}</p>
-      </section>
-
-      <section className="detail-section">
-        <h3>自然条件</h3>
-        <div className="grade-list">
-          <Grade label="沙滩" value={island.grades.beach} />
-          <Grade label="浮潜" value={island.grades.snorkel} />
-          <Grade label="泻湖" value={island.grades.lagoon} />
-          <Grade label="安静" value={island.grades.quiet} />
-        </div>
-      </section>
-
-      <section className="detail-section">
-        <h3>房型与餐制</h3>
-        <div className="tag-list">
-          {island.roomTags.map((room) => (
-            <span key={room}>{roomLabels[room]}</span>
-          ))}
-        </div>
-        <p className="signature-room">{island.signatureRoom}</p>
-        <p>
-          {island.mealPlans.map((meal) => mealLabels[meal]).join(" / ")} ·{" "}
-          {island.kidsPolicy === "adults-only" ? "仅限成人" : "接受儿童"}
-        </p>
-      </section>
-
-      <section className="detail-section">
-        <h3>适合与取舍</h3>
-        <div className="fit-columns">
-          <div>
-            <p className="mini-label">适合</p>
-            <ul className="check-list">
-              {island.bestFor.map((item) => (
-                <li key={item}>
-                  <Check size={14} />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="mini-label">需要接受</p>
-            <ul>
-              {island.tradeoffs.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <p className="not-for-line">
-          <strong>可能不适合：</strong>
-          {island.notFor.join("；")}
-        </p>
-      </section>
-
-      <a
-        className="official-link"
-        href={island.officialUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        去酒店官网核价
-        <ExternalLink size={16} />
-      </a>
     </aside>
   );
 }
