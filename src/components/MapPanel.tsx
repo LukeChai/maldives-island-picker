@@ -3,6 +3,7 @@ import {
   Compass,
   Heart,
   LocateFixed,
+  MapPin,
   Minus,
   Plus,
   RotateCcw,
@@ -63,6 +64,25 @@ function pinPriority(
   return result.isMatch ? 2 : 1;
 }
 
+function mostCommonExcludedReasons(results: MatchResult[]) {
+  const counts = new Map<string, number>();
+
+  for (const result of results) {
+    for (const reason of result.excludedReasons) {
+      counts.set(reason, (counts.get(reason) ?? 0) + 1);
+    }
+  }
+
+  return [...counts.entries()]
+    .sort(
+      ([leftReason, leftCount], [rightReason, rightCount]) =>
+        rightCount - leftCount ||
+        leftReason.localeCompare(rightReason, "zh-CN"),
+    )
+    .slice(0, 2)
+    .map(([reason]) => reason);
+}
+
 export function MapPanel({
   results,
   favorites,
@@ -74,6 +94,8 @@ export function MapPanel({
   const titleId = `map-title-${mapId}`;
   const descriptionId = `map-description-${mapId}`;
   const gridId = `map-grid-${mapId}`;
+  const waterGradientId = `map-water-gradient-${mapId}`;
+  const waterGlowId = `map-water-glow-${mapId}`;
   const pinShadowId = `map-pin-shadow-${mapId}`;
 
   const { atollPath, project, chartStretchTransform } = useMemo(() => {
@@ -103,6 +125,10 @@ export function MapPanel({
   const favoriteCount = results.filter((result) =>
     favorites.includes(result.island.id),
   ).length;
+  const emptyReasons = useMemo(
+    () => mostCommonExcludedReasons(results),
+    [results],
+  );
   const orderedResults = useMemo(
     () =>
       [...results].sort(
@@ -122,17 +148,27 @@ export function MapPanel({
   } ${-mapHeight / 2})`;
 
   return (
-    <section className="map-panel" aria-label="马尔代夫度假岛地图">
-      <div className="map-decision-bar">
-        <div className="map-decision-capsule">
+    <section
+      className={`map-panel ${matchCount === 0 ? "has-empty-results" : ""}`}
+      aria-label="马尔代夫度假岛地图"
+    >
+      <div className="map-decision-bar map-results-overlay">
+        <div
+          className={`map-decision-capsule ${
+            matchCount === 0 ? "is-empty" : ""
+          }`}
+        >
           <span className="map-decision-mark" aria-hidden="true">
             <Compass size={16} />
           </span>
-          <span className="map-count" aria-live="polite" aria-atomic="true">
-            <strong>{matchCount}</strong> 座岛符合当前条件
+          <span className="map-decision-copy">
+            <span className="map-count" aria-live="polite" aria-atomic="true">
+              <strong>{matchCount}</strong> 座岛符合当前条件
+            </span>
+            <span className="map-decision-muted">
+              {excludedCount} 座暂不匹配 · 共收录 {results.length} 座
+            </span>
           </span>
-          <span className="map-decision-divider" aria-hidden="true" />
-          <span className="map-decision-muted">{excludedCount} 座暂不匹配</span>
         </div>
 
         <span className="map-favorites-capsule">
@@ -142,6 +178,22 @@ export function MapPanel({
       </div>
 
       <div className="map-stage">
+        {matchCount === 0 && (
+          <div className="map-empty-reason" role="status">
+            <span className="map-empty-reason-icon" aria-hidden="true">
+              <Compass size={16} />
+            </span>
+            <div>
+              <strong>没有岛屿同时满足全部条件</strong>
+              <p>
+                {emptyReasons.length > 0
+                  ? `主要限制：${emptyReasons.join("、")}`
+                  : "当前条件组合没有交集，所有岛屿仍保留在地图上。"}
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="map-toolbar" aria-label="地图缩放控制">
           <button
             type="button"
@@ -186,13 +238,29 @@ export function MapPanel({
             座度假岛、匹配状态、收藏状态以及从维拉纳机场出发的路线。
           </desc>
           <defs>
+            <linearGradient
+              id={waterGradientId}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0%" stopColor="#06182b" />
+              <stop offset="52%" stopColor="#08233c" />
+              <stop offset="100%" stopColor="#04101f" />
+            </linearGradient>
+            <radialGradient id={waterGlowId} cx="52%" cy="40%" r="70%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.1" />
+              <stop offset="48%" stopColor="#22d3ee" stopOpacity="0.035" />
+              <stop offset="100%" stopColor="#030d1a" stopOpacity="0" />
+            </radialGradient>
             <pattern
               id={gridId}
-              width="32"
-              height="32"
+              width="40"
+              height="40"
               patternUnits="userSpaceOnUse"
             >
-              <path className="map-grid-line" d="M 32 0 L 0 0 0 32" />
+              <path className="map-grid-line" d="M 40 0 L 0 0 0 40" />
             </pattern>
             <filter
               id={pinShadowId}
@@ -213,6 +281,18 @@ export function MapPanel({
 
           <rect
             className="map-water"
+            width={mapWidth}
+            height={mapHeight}
+            fill={`url(#${waterGradientId})`}
+          />
+          <rect
+            className="map-water-glow"
+            width={mapWidth}
+            height={mapHeight}
+            fill={`url(#${waterGlowId})`}
+          />
+          <rect
+            className="map-water-grid"
             width={mapWidth}
             height={mapHeight}
             fill={`url(#${gridId})`}
@@ -317,10 +397,16 @@ export function MapPanel({
                     />
                   )}
                   {selectedNow && (
-                    <circle
-                      className="map-selected-halo"
-                      r={markerSize + 7}
-                    />
+                    <>
+                      <circle
+                        className="map-selected-halo"
+                        r={markerSize + 7}
+                      />
+                      <circle
+                        className="map-selected-core"
+                        r={markerSize + 3}
+                      />
+                    </>
                   )}
                   {island.transfer.mode === "speedboat" ? (
                     <circle
@@ -349,54 +435,56 @@ export function MapPanel({
                 </g>
               );
             })}
-
-            {selected && selectedPoint && (
-              <g
-                className="map-selected-callout"
-                transform={`translate(${selectedPoint[0]} ${selectedPoint[1]})`}
-              >
-                <line
-                  className="map-callout-leader"
-                  x1="0"
-                  y1="0"
-                  x2={selectedPoint[0] > mapWidth * 0.64 ? -16 : 16}
-                  y2={selectedPoint[1] > 120 ? -18 : 18}
-                />
-                <g
-                  transform={
-                    selectedPoint[1] > 120
-                      ? "translate(0 -58)"
-                      : "translate(0 18)"
-                  }
-                >
-                  <g
-                    transform={
-                      selectedPoint[0] > mapWidth * 0.64
-                        ? "translate(-204 0)"
-                        : "translate(20 0)"
-                    }
-                  >
-                    <rect
-                      className="map-callout-card"
-                      width="188"
-                      height="46"
-                      rx="23"
-                    />
-                    <text className="map-callout-title" x="12" y="19">
-                      {selected.island.nameZh}
-                    </text>
-                    <text className="map-callout-meta" x="12" y="34">
-                      {selected.isMatch
-                        ? `匹配 ${selected.score ?? "--"}%`
-                        : "暂不匹配"}
-                      {favorites.includes(selected.island.id) ? " · 已收藏" : ""}
-                    </text>
-                  </g>
-                </g>
-              </g>
-            )}
           </g>
         </svg>
+
+        {selected && (
+          <aside
+            className="map-selection-overlay"
+            aria-label={`${selected.island.nameZh} 当前选岛信息`}
+            aria-live="polite"
+          >
+            <div className="map-selection-heading">
+              <span className="map-selection-icon" aria-hidden="true">
+                <MapPin size={16} />
+              </span>
+              <div className="map-selection-title">
+                <span>当前选岛</span>
+                <strong>{selected.island.nameZh}</strong>
+                <small>
+                  {selected.island.name} · {selected.island.atollZh}
+                </small>
+              </div>
+              {favorites.includes(selected.island.id) && (
+                <span className="map-selection-favorite">
+                  <Heart size={12} aria-hidden="true" />
+                  已收藏
+                </span>
+              )}
+            </div>
+            <div className="map-selection-facts">
+              <span>
+                <small>筛选状态</small>
+                <strong>
+                  {selected.isMatch
+                    ? selected.score === null
+                      ? "编辑推荐"
+                      : `匹配 ${selected.score}%`
+                    : "当前未匹配"}
+                </strong>
+              </span>
+              <span>
+                <small>上岛交通</small>
+                <strong>{transferLabels[selected.island.transfer.mode]}</strong>
+              </span>
+            </div>
+            {!selected.isMatch && selected.excludedReasons[0] && (
+              <p className="map-selection-reason">
+                主要限制：{selected.excludedReasons[0]}
+              </p>
+            )}
+          </aside>
+        )}
 
         <div className="map-legend" aria-label="地图图例">
           <span className="map-legend-item">
@@ -409,7 +497,7 @@ export function MapPanel({
           </span>
           <span className="map-legend-item">
             <i className="map-legend-swatch is-selected" aria-hidden="true" />
-            当前
+            选中
           </span>
           <span className="map-legend-item">
             <i className="map-legend-swatch is-excluded" aria-hidden="true" />

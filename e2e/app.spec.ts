@@ -75,10 +75,16 @@ test("filters, favorites, compares, and restores from a shared state", async ({
   const matchedRows = page.locator(".browser-row.browser-matched");
   await expect(matchedRows.first()).toBeVisible();
 
-  await matchedRows.first().click();
+  await matchedRows
+    .first()
+    .getByRole("button", { name: /^查看 .+ 详情$/ })
+    .click();
   await page.getByRole("button", { name: "加入心仪收藏" }).click();
   await page.getByRole("button", { name: "关闭岛屿详情" }).click();
-  await matchedRows.nth(1).click();
+  await matchedRows
+    .nth(1)
+    .getByRole("button", { name: /^查看 .+ 详情$/ })
+    .click();
   await page.getByRole("button", { name: "加入心仪收藏" }).click();
   await page.getByRole("button", { name: "关闭岛屿详情" }).click();
 
@@ -141,7 +147,9 @@ test("uses segmented map and list views plus a detail sheet on mobile", async ({
     .locator(".mobile-browser-pane .browser-row.browser-matched")
     .first();
   await expect(firstMatchedRow).toBeVisible();
-  await firstMatchedRow.click();
+  await firstMatchedRow
+    .getByRole("button", { name: /^查看 .+ 详情$/ })
+    .click();
   await expect(
     page.getByRole("button", { name: "关闭岛屿详情" }),
   ).toBeVisible();
@@ -153,4 +161,110 @@ test("uses segmented map and list views plus a detail sheet on mobile", async ({
   await expect(page.locator(".compare-tray")).toContainText("1/5");
   await expectNoHorizontalOverflow(page);
   await expectMapFitsViewport(page);
+});
+
+test("keeps excluded islands collapsed on mobile and visible on desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?q=Kaafu");
+
+  const desktopExcluded = page.locator(
+    ".right-rail .browser-row.browser-excluded",
+  );
+  await expect(desktopExcluded.first()).toBeVisible();
+  expect(await desktopExcluded.count()).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("button", { name: /展开 \d+ 座排除项/ }),
+  ).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?q=Kaafu");
+  await page.getByRole("tab", { name: "岛屿列表" }).click();
+
+  const excludedTotal = Number(
+    await page
+      .locator(".mobile-browser-pane .browser-count.is-excluded strong")
+      .textContent(),
+  );
+  expect(excludedTotal).toBeGreaterThan(0);
+
+  const mobileExcluded = page.locator(
+    ".mobile-browser-pane .browser-row.browser-excluded",
+  );
+  await expect(mobileExcluded).toHaveCount(0);
+
+  await page
+    .getByRole("button", {
+      name: `展开 ${excludedTotal} 座排除项`,
+    })
+    .click();
+  await expect(mobileExcluded).toHaveCount(excludedTotal);
+  await expect(mobileExcluded.first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("keeps every map pin and the empty recovery card unobstructed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?q=zzzzzz");
+
+  const map = page.locator(".maldives-map");
+  const recovery = page.locator(".center-column > .empty-recovery");
+  await expect(map.locator(".map-island-pin")).toHaveCount(36);
+  await expect(recovery).toBeVisible();
+
+  const placement = await page.evaluate(() => {
+    const center = document
+      .querySelector(".center-column")
+      ?.getBoundingClientRect();
+    const card = document
+      .querySelector(".center-column > .empty-recovery")
+      ?.getBoundingClientRect();
+    return center && card
+      ? {
+          centerX: center.left + center.width / 2,
+          recoveryCenterX: card.left + card.width / 2,
+          bottomGap: center.bottom - card.bottom,
+        }
+      : null;
+  });
+
+  expect(placement).not.toBeNull();
+  expect(Math.abs((placement?.centerX ?? 0) - (placement?.recoveryCenterX ?? 0))).toBeLessThanOrEqual(1);
+  expect(placement?.bottomGap ?? 0).toBeGreaterThanOrEqual(54);
+  expect(placement?.bottomGap ?? 0).toBeLessThanOrEqual(58);
+
+  await map.locator(".map-island-pin").first().click();
+  await expect(page.locator(".map-route")).toHaveCount(1);
+  await expect(page.locator(".right-rail.is-detail")).toBeVisible();
+  await expect(page.locator(".map-selection-overlay")).not.toBeVisible();
+  await expect(recovery).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("keeps the scored comparison matrix horizontally scrollable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?prefs=snorkel&favorites=bandos,villa-nautica");
+  await page.getByRole("button", { name: "并排比较" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("row", { name: /匹配率/ }),
+  ).toBeVisible();
+
+  const dimensions = await page.locator(".compare-scroll").evaluate((node) => ({
+    clientWidth: node.clientWidth,
+    scrollWidth: node.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.clientWidth);
+  await expect(page.locator(".compare-table th").first()).toHaveCSS(
+    "position",
+    "sticky",
+  );
+  await expectNoHorizontalOverflow(page);
 });

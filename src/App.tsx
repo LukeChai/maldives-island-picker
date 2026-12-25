@@ -6,7 +6,14 @@ import {
   Waves,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { CompareTray } from "./components/CompareTray";
 import { EmptyRecovery } from "./components/EmptyRecovery";
 import { FilterPanel } from "./components/FilterPanel";
@@ -107,6 +114,11 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const interactionOriginRef = useRef<HTMLElement | SVGElement | null>(null);
+  const filterTriggerRef = useRef<HTMLButtonElement>(null);
+  const compareReturnFocusRef = useRef<HTMLElement | null>(null);
+  const detailReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
+  const detailReturnFocusLabelRef = useRef<string | null>(null);
 
   const results = useMemo(() => applyFilters(islands, filters), [filters]);
   const resultCount = results.filter((result) => result.isMatch).length;
@@ -115,6 +127,13 @@ export function App() {
   const favoriteIslands = favorites
     .map((id) => islands.find((island) => island.id === id))
     .filter((island): island is (typeof islands)[number] => Boolean(island));
+  const matchScores = useMemo(
+    () =>
+      Object.fromEntries(
+        results.map((result) => [result.island.id, result.score]),
+      ),
+    [results],
+  );
   const recoverySuggestions = useMemo(
     () =>
       resultCount === 0 ? getRecoverySuggestions(islands, filters) : [],
@@ -139,14 +158,61 @@ export function App() {
   useEffect(() => {
     document.body.classList.toggle(
       "modal-open",
-      compareOpen || filtersOpen,
+      compareOpen || filtersOpen || rightRail === "detail",
     );
     return () => document.body.classList.remove("modal-open");
-  }, [compareOpen, filtersOpen]);
+  }, [compareOpen, filtersOpen, rightRail]);
 
   useEffect(() => {
     if (favorites.length < 2 && compareOpen) setCompareOpen(false);
   }, [compareOpen, favorites.length]);
+
+  useEffect(() => {
+    if (!filtersOpen && !compareOpen && rightRail !== "detail") return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+
+      if (compareOpen) {
+        setCompareOpen(false);
+        compareReturnFocusRef.current?.focus();
+        return;
+      }
+
+      if (filtersOpen) {
+        closeFilters();
+        return;
+      }
+
+      closeDetail();
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [compareOpen, filtersOpen, rightRail]);
+
+  useEffect(() => {
+    if (rightRail === "detail" || !detailReturnFocusRef.current) return;
+
+    const previous = detailReturnFocusRef.current;
+    const label = detailReturnFocusLabelRef.current;
+    detailReturnFocusRef.current = null;
+    detailReturnFocusLabelRef.current = null;
+
+    if (previous.isConnected) {
+      previous.focus();
+      return;
+    }
+
+    const replacement = label
+      ? Array.from(
+          document.querySelectorAll<HTMLElement | SVGElement>(
+            "button, a, [tabindex]",
+          ),
+        ).find((element) => element.getAttribute("aria-label") === label)
+      : null;
+    replacement?.focus();
+  }, [rightRail]);
 
   const resetFilters = () => {
     setFilters(defaultFilters);
@@ -164,10 +230,63 @@ export function App() {
     });
   };
 
+  const rememberOrigin = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) return;
+
+    const origin = target.closest("button, a, [tabindex]");
+    if (origin instanceof HTMLElement || origin instanceof SVGElement) {
+      interactionOriginRef.current = origin;
+    }
+  };
+
+  const rememberInteractionOrigin = (event: ReactMouseEvent<HTMLDivElement>) => {
+    rememberOrigin(event.target);
+  };
+
+  const rememberKeyboardOrigin = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    rememberOrigin(event.target);
+  };
+
   const selectIsland = (id: string) => {
+    const origin =
+      interactionOriginRef.current ??
+      (document.activeElement as HTMLElement | SVGElement | null);
+    detailReturnFocusRef.current = origin;
+    detailReturnFocusLabelRef.current = origin?.getAttribute("aria-label") ?? null;
     setSelectedId(id);
     setRightRail("detail");
     setFiltersOpen(false);
+  };
+
+  const openFilters = () => {
+    filterTriggerRef.current =
+      (interactionOriginRef.current as HTMLButtonElement | null) ??
+      (document.activeElement as HTMLButtonElement | null);
+    setFiltersOpen(true);
+  };
+
+  const closeFilters = () => {
+    setFiltersOpen(false);
+    filterTriggerRef.current?.focus();
+  };
+
+  const closeDetail = () => {
+    setSelectedId(null);
+    setRightRail("list");
+  };
+
+  const openCompare = () => {
+    if (favorites.length < 2) return;
+    compareReturnFocusRef.current =
+      (interactionOriginRef.current as HTMLElement | null) ??
+      (document.activeElement as HTMLElement | null);
+    setCompareOpen(true);
+  };
+
+  const closeCompare = () => {
+    setCompareOpen(false);
+    compareReturnFocusRef.current?.focus();
   };
 
   const openRightRail = () => {
@@ -176,7 +295,11 @@ export function App() {
   };
 
   return (
-    <div className={`app-shell ${rightRail === "closed" ? "rail-closed" : ""}`}>
+    <div
+      className={`app-shell ${rightRail === "closed" ? "rail-closed" : ""}`}
+      onClickCapture={rememberInteractionOrigin}
+      onKeyDownCapture={rememberKeyboardOrigin}
+    >
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
@@ -193,11 +316,17 @@ export function App() {
           <span>2026.12 核验</span>
         </p>
 
+        <span className="header-candidate-note" aria-live="polite">
+          <strong>{resultCount}</strong>
+          候选
+        </span>
+
         <div className="header-actions">
           <button
+            ref={filterTriggerRef}
             type="button"
             className="header-action"
-            onClick={() => setFiltersOpen(true)}
+            onClick={openFilters}
             aria-label="打开筛选"
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
@@ -209,9 +338,7 @@ export function App() {
           <button
             type="button"
             className="header-action header-action-favorites"
-            onClick={() => {
-              if (favorites.length >= 2) setCompareOpen(true);
-            }}
+            onClick={openCompare}
             disabled={favorites.length < 2}
           >
             <Heart
@@ -247,7 +374,7 @@ export function App() {
             <button
               type="button"
               className="icon-button"
-              onClick={() => setFiltersOpen(false)}
+              onClick={closeFilters}
               aria-label="关闭筛选"
             >
               <X size={18} aria-hidden="true" />
@@ -260,7 +387,9 @@ export function App() {
             activeCount={activeFilterCount}
             onChange={setFilters}
             onReset={resetFilters}
-            onApply={() => setFiltersOpen(false)}
+            onApply={() => {
+              closeFilters();
+            }}
           />
         </div>
         {filtersOpen && (
@@ -268,7 +397,7 @@ export function App() {
             type="button"
             className="drawer-scrim"
             aria-label="关闭筛选"
-            onClick={() => setFiltersOpen(false)}
+            onClick={closeFilters}
           />
         )}
 
@@ -328,6 +457,8 @@ export function App() {
                 selectedId={selectedId}
                 favorites={favorites}
                 onSelect={selectIsland}
+                onToggleFavorite={toggleFavorite}
+                favoritesFull={favorites.length >= 5}
               />
             </div>
           )}
@@ -353,15 +484,6 @@ export function App() {
             <>
               <div className="right-rail-toolbar">
                 <span>{rightRail === "detail" ? "岛屿档案" : "候选列表"}</span>
-                <button
-                  type="button"
-                  className="right-rail-close"
-                  onClick={() => setRightRail("closed")}
-                  aria-label="收起岛屿栏"
-                  title="收起岛屿栏"
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
               </div>
               {rightRail === "detail" && selectedResult ? (
                 <IslandDetail
@@ -369,10 +491,7 @@ export function App() {
                   inFavorites={favorites.includes(selectedResult.island.id)}
                   favoritesFull={favorites.length >= 5}
                   onToggleFavorite={toggleFavorite}
-                  onClose={() => {
-                    setSelectedId(null);
-                    setRightRail("list");
-                  }}
+                  onClose={closeDetail}
                 />
               ) : (
                 <IslandBrowser
@@ -380,6 +499,8 @@ export function App() {
                   selectedId={selectedId}
                   favorites={favorites}
                   onSelect={selectIsland}
+                  onToggleFavorite={toggleFavorite}
+                  favoritesFull={favorites.length >= 5}
                 />
               )}
             </>
@@ -389,11 +510,10 @@ export function App() {
 
       <CompareTray
         islands={favoriteIslands}
+        matchScores={matchScores}
         open={compareOpen}
-        onOpen={() => {
-          if (favorites.length >= 2) setCompareOpen(true);
-        }}
-        onClose={() => setCompareOpen(false)}
+        onOpen={openCompare}
+        onClose={closeCompare}
         onRemove={(id) => {
           setFavorites((current) => current.filter((item) => item !== id));
         }}
