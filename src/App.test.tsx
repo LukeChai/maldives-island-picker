@@ -191,6 +191,54 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
+  it("returns focus to the filter trigger after clearing favorites from comparison", async () => {
+    const favoriteIds = islands.slice(0, 2).map((island) => island.id);
+    window.history.replaceState(
+      null,
+      "",
+      `/?favorites=${favoriteIds.join(",")}`,
+    );
+
+    render(<App />);
+    const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "清空收藏",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(filterTrigger).toHaveFocus();
+    });
+  });
+
+  it("returns focus to the filter trigger when comparison drops below two islands", async () => {
+    const favoriteIds = islands.slice(0, 2).map((island) => island.id);
+    window.history.replaceState(
+      null,
+      "",
+      `/?favorites=${favoriteIds.join(",")}`,
+    );
+
+    render(<App />);
+    const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: `从收藏移除${islands[0].nameZh}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(filterTrigger).toHaveFocus();
+    });
+  });
+
   it("falls back to safe filters when saved v2 filter state is malformed", () => {
     window.localStorage.setItem(
       "maldives-island-picker-state-v2",

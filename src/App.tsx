@@ -117,6 +117,7 @@ export function App() {
   const interactionOriginRef = useRef<HTMLElement | SVGElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const compareReturnFocusRef = useRef<HTMLElement | null>(null);
+  const compareAutoCloseFocusRef = useRef(false);
   const detailReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const detailReturnFocusLabelRef = useRef<string | null>(null);
 
@@ -164,8 +165,18 @@ export function App() {
   }, [compareOpen, filtersOpen, rightRail]);
 
   useEffect(() => {
-    if (favorites.length < 2 && compareOpen) setCompareOpen(false);
+    if (favorites.length >= 2 || !compareOpen) return;
+
+    compareAutoCloseFocusRef.current = true;
+    setCompareOpen(false);
   }, [compareOpen, favorites.length]);
+
+  useEffect(() => {
+    if (compareOpen || !compareAutoCloseFocusRef.current) return;
+
+    compareAutoCloseFocusRef.current = false;
+    filterTriggerRef.current?.focus();
+  }, [compareOpen]);
 
   useEffect(() => {
     if (!filtersOpen && !compareOpen && rightRail !== "detail") return;
@@ -519,6 +530,7 @@ export function App() {
         }}
         onClear={() => {
           setFavorites([]);
+          compareAutoCloseFocusRef.current = true;
           setCompareOpen(false);
         }}
       />
