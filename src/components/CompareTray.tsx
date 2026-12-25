@@ -9,6 +9,7 @@ import {
 
 interface CompareTrayProps {
   islands: Island[];
+  matchScores?: Record<string, number | null>;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -18,12 +19,17 @@ interface CompareTrayProps {
 
 export function CompareTray({
   islands,
+  matchScores,
   open,
   onOpen,
   onClose,
   onRemove,
   onClear,
 }: CompareTrayProps) {
+  const hasMatchScores = islands.some(
+    (island) => typeof matchScores?.[island.id] === "number",
+  );
+
   if (!islands.length) {
     return (
       <div className="favorites-tray compare-tray is-empty empty">
@@ -159,16 +165,65 @@ export function CompareTray({
                         className="compare-island-heading"
                         key={island.id}
                       >
-                        <span>{island.name}</span>
-                        <strong>{island.nameZh}</strong>
-                        <small>
-                          {island.atollZh} · {island.starRating} 星
-                        </small>
+                        <div className="compare-island-heading-copy">
+                          <span>{island.name}</span>
+                          <strong>{island.nameZh}</strong>
+                          <small>
+                            {island.atollZh} · {island.starRating} 星
+                          </small>
+                        </div>
+                        <button
+                          type="button"
+                          className="compare-island-remove"
+                          onClick={() => onRemove(island.id)}
+                          aria-label={`从收藏移除${island.nameZh}`}
+                          title={`从收藏移除${island.nameZh}`}
+                        >
+                          <X size={14} aria-hidden="true" />
+                        </button>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
+                  {hasMatchScores && (
+                    <tr className="compare-row compare-row-match">
+                      <th scope="row">匹配率</th>
+                      {islands.map((island) => {
+                        const score = matchScores?.[island.id] ?? null;
+
+                        return (
+                          <td className="compare-match-cell" key={island.id}>
+                            {score === null ? (
+                              <span
+                                className="compare-match-empty"
+                                aria-label="未计算匹配率"
+                              >
+                                —
+                              </span>
+                            ) : (
+                              <div className="compare-match">
+                                <strong>{score}%</strong>
+                                <span
+                                  className="compare-match-track"
+                                  aria-hidden="true"
+                                >
+                                  <span
+                                    style={{
+                                      width: `${Math.max(
+                                        0,
+                                        Math.min(100, score),
+                                      )}%`,
+                                    }}
+                                  />
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  )}
                   <tr className="compare-row compare-row-budget">
                     <th scope="row">参考预算 / 旺季</th>
                     {islands.map((island) => (

@@ -15,26 +15,35 @@ export function EmptyRecovery({
   onReset,
 }: EmptyRecoveryProps) {
   const headingId = useId();
+  const reasonId = useId();
+  const mapContextId = useId();
+  const visibleSuggestions = suggestions.slice(0, 3);
 
   return (
     <section
       className="empty-recovery"
       aria-labelledby={headingId}
+      aria-describedby={`${reasonId} ${mapContextId}`}
       aria-live="polite"
     >
       <div className="empty-recovery-heading">
         <span className="empty-recovery-icon" aria-hidden="true">
           <SlidersHorizontal size={18} />
         </span>
-        <div>
+        <div className="empty-recovery-heading-copy">
           <h2 id={headingId}>暂无同时满足全部条件的岛屿</h2>
-          <p>放宽一项条件，看看会新增哪些真实匹配。</p>
+          <p id={reasonId}>当前筛选组合没有可匹配岛屿。</p>
         </div>
       </div>
 
-      {suggestions.length > 0 ? (
+      <p className="empty-recovery-map-context" id={mapContextId}>
+        <span className="recovery-map-dot" aria-hidden="true" />
+        地图上的灰点保留原位，表示暂未通过筛选的岛屿。
+      </p>
+
+      {visibleSuggestions.length > 0 ? (
         <div className="recovery-suggestions" aria-label="可放宽的筛选条件">
-          {suggestions.map((suggestion, index) => (
+          {visibleSuggestions.map((suggestion, index) => (
             <button
               type="button"
               className={

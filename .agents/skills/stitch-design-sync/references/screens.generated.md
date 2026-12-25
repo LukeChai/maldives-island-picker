@@ -12,14 +12,14 @@ Project: `11222138798038208954`
 
 | Node ID | Title | Type | Device | Source path | Bytes | Canvas updated | File updated |
 |---------|-------|------|--------|-------------|-------|----------------|--------------|
-| `node_6f2c0f4c-6955-45e7-b614-a5e6e52264c7` |  | image |  | `uploads/image-fbbbf4.png` | 259893 | 2026-12-23T09:27:37.418741Z | 2026-12-23T09:27:36.858579Z |
-| `node_147772409326466464` | 1. 桌面端主界面（默认海图探索） | screen | DESKTOP | `screens/desktop-main-chart/DesktopMainChart.html` | 39083 | 2026-12-23T09:33:24.444322Z | 2026-12-24T07:29:01.562526Z |
-| `node_3162134202351853160` | 2. 桌面端岛屿详情（班度士 / Bandos） | screen | DESKTOP | `screens/desktop-island-detail/DesktopIslandDetail.html` | 27794 | 2026-12-23T09:33:27.346887Z | 2026-12-24T07:29:13.707963Z |
-| `node_2a724d4b-b592-44b5-bee5-8db86e79350a` |  | image |  | `uploads/182f4053881663b4c2c0e4f364ac85dd-7fc2f3.jpg` | 763404 | 2026-12-24T05:24:50.077145Z | 2026-12-23T09:35:59.609093Z |
-| `node_10405587232787412949` | 3. 桌面端并排比较（3座候选岛） | screen | DESKTOP | `screens/desktop-compare-matrix/DesktopCompareMatrix.html` | 11759 | 2026-12-24T07:33:50.348330Z | 2026-12-24T07:29:21.946179Z |
-| `node_15484795389478451096` | 7. 桌面端无结果与排除岛状态 | screen | DESKTOP | `screens/desktop-empty-excluded/DesktopEmptyExcluded.html` | 16781 | 2026-12-24T07:33:49.040709Z | 2026-12-24T05:33:47.605225Z |
-| `node_16470251840387191649` | 4. 移动端海图模式 | screen | MOBILE | `screens/mobile-map-view/MobileMapView.html` | 15823 | 2026-12-23T09:33:24.444322Z | 2026-12-24T07:29:57.003030Z |
-| `node_245143337747891696` | 5. 移动端筛选抽屉 | screen | MOBILE | `screens/mobile-filter-drawer/MobileFilterDrawer.html` | 9483 | 2026-12-23T09:33:24.444322Z | 2026-12-23T09:39:06.374169Z |
-| `node_7697958712590473030` | 6. 移动端列表与详情抽屉 | screen | MOBILE | `screens/mobile-list-detail/MobileListDetail.html` | 9145 | 2026-12-24T07:33:49.040709Z | 2026-12-23T09:39:06.374169Z |
-| `node_985416708795969699` | 8. 移动端列表浏览模式 | screen | MOBILE | `screens/mobile-list-view/MobileListView.html` | 10688 | 2026-12-24T07:33:49.040709Z | 2026-12-24T07:29:58.190786Z |
-| `node_12377177610202505979` | 9. 移动端并排对比 | screen | MOBILE | `screens/mobile-compare-matrix/MobileCompareMatrix.html` | 10258 | 2026-12-24T07:33:49.040709Z | 2026-12-24T07:30:44.546057Z |
+| `node_147772409326466464` | 1. 桌面端主界面（默认海图探索） | screen | DESKTOP | `screens/desktop-main-chart/DesktopMainChart.html` | 49966 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:40:35.107335Z |
+| `node_3162134202351853160` | 2. 桌面端岛屿详情（班度士 / Bandos） | screen | DESKTOP | `screens/desktop-island-detail/DesktopIslandDetail.html` | 35951 | 2026-12-23T09:33:27.346887Z | 2026-12-25T06:39:36.602954Z |
+| `node_10405587232787412949` | 3. 桌面端并排比较（3座候选岛） | screen | DESKTOP | `screens/desktop-compare-matrix/DesktopCompareMatrix.html` | 12250 | 2026-12-24T07:33:50.348330Z | 2026-12-25T06:39:37.083513Z |
+| `node_15484795389478451096` | 7. 桌面端无结果与排除岛状态 | screen | DESKTOP | `screens/desktop-empty-excluded/DesktopEmptyExcluded.html` | 29664 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:39:56.449598Z |
+| `node_16470251840387191649` | 4. 移动端海图模式 | screen | MOBILE | `screens/mobile-map-view/MobileMapView.html` | 25447 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:39:57.135664Z |
+| `node_245143337747891696` | 5. 移动端筛选抽屉 | screen | MOBILE | `screens/mobile-filter-drawer/MobileFilterDrawer.html` | 10051 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:39:57.518014Z |
+| `node_a3fa1788-433f-4588-8667-d58b95ee73d5` |  | image |  | `uploads/01-midnight-lagoon-reference-bdb30c.webp` | 341188 | 2026-12-25T06:30:05.608141Z | 2026-12-25T06:02:36.887517Z |
+| `node_7697958712590473030` | 6. 移动端列表与详情抽屉 | screen | MOBILE | `screens/mobile-list-detail/MobileListDetail.html` | 9915 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:39:57.518014Z |
+| `node_985416708795969699` | 8. 移动端列表浏览模式 | screen | MOBILE | `screens/mobile-list-view/MobileListView.html` | 11416 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:40:20.566898Z |
+| `node_12377177610202505979` | 9. 移动端并排对比 | screen | MOBILE | `screens/mobile-compare-matrix/MobileCompareMatrix.html` | 10860 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:26:26.609216Z |
+| `node_b5cfa536-1cca-43bf-9cbd-e65ba0526d81` |  | image |  | `uploads/00-prototype-2d9697.png` | 1384961 | 2026-12-25T06:02:41.549761Z | 2026-12-25T06:02:39.869962Z |
