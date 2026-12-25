@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stitch Design Sync"
+  short_description: "Fetch the latest Stitch screens one at a time"
+  default_prompt: "Sync the current UI with the latest selected screen from the Maldives Stitch project."
