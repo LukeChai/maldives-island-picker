@@ -236,26 +236,26 @@ test("keeps the 1024 desktop map chrome separated", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-test("keeps an edge island callout inside the chart frame", async ({
+test("keeps northern and southern edge callouts inside the chart frame", async ({
   page,
 }) => {
   await page.goto("/");
-  const extremeId = await page.locator(".map-island-pin").evaluateAll((pins) =>
+  const extremeIds = await page.locator(".map-island-pin").evaluateAll((pins) =>
     pins.reduce(
-      (best, pin) => {
+      (extremes, pin) => {
         const y = Number((pin as SVGGElement).dataset.chartY);
-        return y > best.y
-          ? { id: pin.getAttribute("data-island-id"), y }
-          : best;
+        const id = pin.getAttribute("data-island-id");
+        return {
+          north: y < extremes.north.y ? { id, y } : extremes.north,
+          south: y > extremes.south.y ? { id, y } : extremes.south,
+        };
       },
-      { id: null as string | null, y: Number.NEGATIVE_INFINITY },
-    ).id,
+      {
+        north: { id: null as string | null, y: Number.POSITIVE_INFINITY },
+        south: { id: null as string | null, y: Number.NEGATIVE_INFINITY },
+      },
+    ),
   );
-  const pin = page.locator(
-    `.map-island-pin[data-island-id="${extremeId}"]`,
-  );
-  await pin.focus();
-  await page.keyboard.press("Enter");
 
   const frame = await page.locator(".maldives-map").evaluate((svg) => {
     const matrix = (svg as SVGSVGElement).getScreenCTM();
@@ -268,17 +268,26 @@ test("keeps an edge island callout inside the chart frame", async ({
         }
       : null;
   });
-  const callout = await page.locator(".map-selected-callout").boundingBox();
   expect(frame).not.toBeNull();
-  expect(callout).not.toBeNull();
-  expect(callout!.x).toBeGreaterThanOrEqual(frame!.x);
-  expect(callout!.y).toBeGreaterThanOrEqual(frame!.y);
-  expect(callout!.x + callout!.width).toBeLessThanOrEqual(
-    frame!.x + frame!.width,
-  );
-  expect(callout!.y + callout!.height).toBeLessThanOrEqual(
-    frame!.y + frame!.height,
-  );
+
+  for (const extreme of [extremeIds.north, extremeIds.south]) {
+    const pin = page.locator(
+      `.map-island-pin[data-island-id="${extreme.id}"]`,
+    );
+    await pin.focus();
+    await page.keyboard.press("Enter");
+
+    const callout = await page.locator(".map-selected-callout").boundingBox();
+    expect(callout).not.toBeNull();
+    expect(callout!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(callout!.y).toBeGreaterThanOrEqual(frame!.y);
+    expect(callout!.x + callout!.width).toBeLessThanOrEqual(
+      frame!.x + frame!.width,
+    );
+    expect(callout!.y + callout!.height).toBeLessThanOrEqual(
+      frame!.y + frame!.height,
+    );
+  }
 });
 
 test("keeps mobile edge island annotations compact and controls usable", async ({
