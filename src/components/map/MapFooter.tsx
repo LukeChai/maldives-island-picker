@@ -15,9 +15,17 @@ export function MapFooter({
     <footer className="map-footer">
       <div className="map-footer-legend" aria-label="地图标记图例">
         <span className="map-footer-count is-matched">
+          <span
+            className="map-footer-swatch is-matched"
+            aria-hidden="true"
+          />
           匹配 ({matchCount})
         </span>
         <span className="map-footer-count is-excluded">
+          <span
+            className="map-footer-swatch is-excluded"
+            aria-hidden="true"
+          />
           暂不匹配 ({excludedCount})
         </span>
         <span className="map-footer-divider" aria-hidden="true">

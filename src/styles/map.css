@@ -45,7 +45,7 @@
 
 .map-decision-capsule {
   min-width: 0;
-  min-height: 42px;
+  min-height: 38px;
   display: inline-flex;
   flex: 0 1 auto;
   align-items: center;
@@ -764,7 +764,24 @@
 .map-footer-count {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   white-space: nowrap;
+}
+
+.map-footer-swatch {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  flex: 0 0 10px;
+  border-radius: 50%;
+}
+
+.map-footer-swatch.is-matched {
+  background: var(--gold-400);
+}
+
+.map-footer-swatch.is-excluded {
+  background: var(--text-muted);
 }
 
 .map-footer-count.is-matched {
