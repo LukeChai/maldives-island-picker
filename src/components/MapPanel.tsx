@@ -2,7 +2,12 @@ import { Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { MatchResult } from "../data/types";
 import type { MapFilterChip } from "../lib/mapFilterChips";
-import { clampMapZoom } from "../lib/mapView";
+import {
+  clampMapPan,
+  clampMapZoom,
+  DEFAULT_MAP_PAN,
+  type MapPan,
+} from "../lib/mapView";
 import { MapCanvas } from "./map/MapCanvas";
 import { MapChrome } from "./map/MapChrome";
 import { MapFooter } from "./map/MapFooter";
@@ -46,6 +51,7 @@ export function MapPanel({
   onOpenCompare,
 }: MapPanelProps) {
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<MapPan>(DEFAULT_MAP_PAN);
   const [reasonId, setReasonId] = useState<string | null>(null);
   const reasonResult = results.find(
     (result) => result.island.id === reasonId,
@@ -56,6 +62,20 @@ export function MapPanel({
     () => mostCommonExcludedReasons(results),
     [results],
   );
+  const zoomIn = () => {
+    const nextZoom = clampMapZoom(zoom + 0.2);
+    setZoom(nextZoom);
+    setPan((currentPan) => clampMapPan(currentPan, nextZoom));
+  };
+  const zoomOut = () => {
+    const nextZoom = clampMapZoom(zoom - 0.2);
+    setZoom(nextZoom);
+    setPan((currentPan) => clampMapPan(currentPan, nextZoom));
+  };
+  const resetView = () => {
+    setZoom(1);
+    setPan(DEFAULT_MAP_PAN);
+  };
 
   return (
     <section
@@ -68,20 +88,41 @@ export function MapPanel({
         totalCount={results.length}
         activeFilters={activeFilters}
         zoom={zoom}
-        onZoomIn={() =>
-          setZoom((value) => clampMapZoom(value + 0.2))
-        }
-        onZoomOut={() =>
-          setZoom((value) => clampMapZoom(value - 0.2))
-        }
-        onZoomReset={() => setZoom(1)}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
+        onZoomReset={resetView}
         onRemoveFilter={onRemoveFilter}
       />
 
       <div
         className="map-stage"
-        tabIndex={-1}
-        aria-label="海图探索区域"
+        tabIndex={0}
+        aria-label={`海图探索区域，当前缩放 ${Math.round(
+          zoom * 100,
+        )}%`}
+        onKeyDown={(event) => {
+          if (zoom <= 1) return;
+
+          const panStep = 20;
+          const movement = {
+            ArrowLeft: { x: -panStep, y: 0 },
+            ArrowRight: { x: panStep, y: 0 },
+            ArrowUp: { x: 0, y: -panStep },
+            ArrowDown: { x: 0, y: panStep },
+          }[event.key];
+          if (!movement) return;
+
+          event.preventDefault();
+          setPan((currentPan) =>
+            clampMapPan(
+              {
+                x: currentPan.x + movement.x,
+                y: currentPan.y + movement.y,
+              },
+              zoom,
+            ),
+          );
+        }}
       >
         {matchCount === 0 && (
           <div className="map-empty-reason" role="status">
@@ -104,6 +145,8 @@ export function MapPanel({
           favorites={favorites}
           selectedId={selectedId}
           zoom={zoom}
+          pan={pan}
+          onPanChange={setPan}
           onSelect={onSelect}
           onShowReason={setReasonId}
         />

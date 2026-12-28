@@ -114,6 +114,26 @@ test("map zoom preserves child geometry and resets exactly", async ({
   page,
 }) => {
   await page.goto("/");
+  const dimensions = await page.evaluate(() => {
+    const stage = document.querySelector(".map-stage")?.getBoundingClientRect();
+    const map = document.querySelector(".maldives-map")?.getBoundingClientRect();
+    return stage && map
+      ? {
+          stageWidth: stage.width,
+          stageHeight: stage.height,
+          mapWidth: map.width,
+          mapHeight: map.height,
+        }
+      : null;
+  });
+  expect(dimensions).not.toBeNull();
+  expect(
+    Math.abs(dimensions!.mapWidth - dimensions!.stageWidth),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(dimensions!.mapHeight - dimensions!.stageHeight),
+  ).toBeLessThanOrEqual(1);
+
   const chart = page.locator(".map-chart");
   const pin = page.locator(
     ".map-island-pin[data-island-id='hideaway-beach']",
@@ -130,6 +150,24 @@ test("map zoom preserves child geometry and resets exactly", async ({
   expect(zoomed).not.toBe(before);
   await expect(pin).toHaveAttribute("transform", pinTransform!);
   await expect(page.locator(".map-route")).toHaveAttribute("d", routePath!);
+
+  const stage = await page.locator(".map-stage").boundingBox();
+  expect(stage).not.toBeNull();
+  await page.mouse.move(
+    stage!.x + stage!.width * 0.8,
+    stage!.y + stage!.height * 0.8,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    stage!.x + stage!.width * 0.8 - 140,
+    stage!.y + stage!.height * 0.8 - 140,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  await expect(chart).toHaveAttribute(
+    "transform",
+    "translate(312 272) scale(1.2) translate(-390 -340)",
+  );
 
   await page.getByRole("button", { name: "重置视角" }).click();
   await expect(chart).toHaveAttribute("transform", before!);

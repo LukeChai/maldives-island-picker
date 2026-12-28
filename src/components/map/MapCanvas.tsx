@@ -1,4 +1,10 @@
-import { useId, useMemo } from "react";
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   atolls,
   bathymetricContours,
@@ -13,10 +19,12 @@ import {
 import type { MatchResult } from "../../data/types";
 import { transferLabels } from "../../data/types";
 import {
+  clampMapPan,
   mapZoomTransform,
   mapViewOverrides,
   projectIslandToChart,
   resolveMarkerPoints,
+  type MapPan,
 } from "../../lib/mapView";
 import { MapPin } from "./MapPin";
 
@@ -25,8 +33,16 @@ interface MapCanvasProps {
   favorites: string[];
   selectedId: string | null;
   zoom: number;
+  pan: MapPan;
+  onPanChange: (pan: MapPan) => void;
   onSelect: (id: string) => void;
   onShowReason: (id: string | null) => void;
+}
+
+interface DragState {
+  pointerId: number;
+  start: { x: number; y: number };
+  startPan: MapPan;
 }
 
 const oceanLabels = [
@@ -81,10 +97,15 @@ export function MapCanvas({
   favorites,
   selectedId,
   zoom,
+  pan,
+  onPanChange,
   onSelect,
   onShowReason,
 }: MapCanvasProps) {
   const mapId = useId().replace(/:/g, "");
+  const svgRef = useRef<SVGSVGElement>(null);
+  const dragState = useRef<DragState | null>(null);
+  const [dragging, setDragging] = useState(false);
   const titleId = `map-title-${mapId}`;
   const descriptionId = `map-description-${mapId}`;
   const atollHaloId = `atoll-halo-${mapId}`;
@@ -142,16 +163,88 @@ export function MapCanvas({
         ),
       }
     : null;
-  const scaleTransform = mapZoomTransform(zoom);
+  const scaleTransform = mapZoomTransform(zoom, pan);
+  const canPan = zoom > 1;
+
+  const chartPointFromPointer = (
+    event: ReactPointerEvent<SVGSVGElement>,
+  ) => {
+    const svg = svgRef.current;
+    const matrix = svg?.getScreenCTM();
+    if (!svg || !matrix) return null;
+
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(matrix.inverse());
+  };
+
+  const finishPan = (
+    event: ReactPointerEvent<SVGSVGElement>,
+  ) => {
+    if (dragState.current?.pointerId !== event.pointerId) return;
+
+    dragState.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
 
   return (
     <div className="map-canvas-frame">
       <svg
-        className="maldives-map"
+        ref={svgRef}
+        className={`maldives-map ${canPan ? "is-pannable" : ""} ${
+          dragging ? "is-dragging" : ""
+        }`}
         viewBox={`0 0 ${chartFrame.width} ${chartFrame.height}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-labelledby={`${titleId} ${descriptionId}`}
+        onPointerDown={(event) => {
+          if (!canPan || event.button !== 0) return;
+          if (
+            event.target instanceof Element &&
+            event.target.closest(".map-island-pin")
+          ) {
+            return;
+          }
+
+          const point = chartPointFromPointer(event);
+          if (!point) return;
+
+          dragState.current = {
+            pointerId: event.pointerId,
+            start: { x: point.x, y: point.y },
+            startPan: pan,
+          };
+          setDragging(true);
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const drag = dragState.current;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+
+          const point = chartPointFromPointer(event);
+          if (!point) return;
+
+          onPanChange(
+            clampMapPan(
+              {
+                x: drag.startPan.x + point.x - drag.start.x,
+                y: drag.startPan.y + point.y - drag.start.y,
+              },
+              zoom,
+            ),
+          );
+        }}
+        onPointerUp={finishPan}
+        onPointerCancel={finishPan}
+        onLostPointerCapture={() => {
+          dragState.current = null;
+          setDragging(false);
+        }}
       >
         <title id={titleId}>马尔代夫度假岛分布图</title>
         <desc id={descriptionId}>
@@ -373,7 +466,7 @@ export function MapCanvas({
                   <text
                     className="map-atoll-label-secondary"
                     x={label.text.x}
-                    y={label.text.y + 13}
+                    y={label.text.y + 17}
                     textAnchor={textAnchor}
                   >
                     {label.nameEn} · {label.note}

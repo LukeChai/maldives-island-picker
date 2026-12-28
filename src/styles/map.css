@@ -223,9 +223,19 @@
   width: 100%;
   height: 100%;
   min-width: 0;
-  max-width: 740px;
-  max-height: 620px;
+  min-height: 0;
+  display: block;
   margin: 0;
+}
+
+.maldives-map.is-pannable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.maldives-map.is-dragging {
+  cursor: grabbing;
 }
 
 .map-ocean-grid line {
@@ -253,7 +263,7 @@
 
 .map-ocean-label.is-serif {
   font-family: Georgia, serif;
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: 7px;
 }
 
@@ -261,12 +271,13 @@
   fill: #6f93a5;
   fill-opacity: 0.6;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 1.5px;
 }
 
 .map-chart {
   transform-origin: center;
+  will-change: transform;
 }
 
 .map-transfer-ring {
@@ -279,7 +290,7 @@
 .map-transfer-range-label {
   fill: #6f93a5;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 .map-atoll-reef {
@@ -326,14 +337,14 @@
 .map-atoll-label-primary {
   fill: #d7e9ee;
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 
 .map-atoll-label-secondary {
   fill: #7e9dab;
   font-family: var(--font-body);
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 400;
 }
 
@@ -351,7 +362,7 @@
 .map-compass-north {
   fill: #9db8c4;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -374,7 +385,7 @@
 .map-transfer-pill text {
   fill: var(--gold-200);
   font-family: var(--font-body);
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 650;
 }
 
@@ -403,7 +414,7 @@
 .airport-marker-capsule text {
   fill: var(--gold-200);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 650;
 }
 
@@ -518,7 +529,7 @@
 .map-favorite-capsule text {
   fill: #fda4af;
   font-family: var(--font-body);
-  font-size: 7.5px;
+  font-size: 9px;
   font-weight: 650;
 }
 
@@ -536,13 +547,13 @@
 .map-selected-callout text {
   fill: #1e1605;
   font-family: var(--font-body);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .map-selected-callout-score {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 700;
 }
 
@@ -1101,11 +1112,11 @@
 
 @media (max-width: 1199px) {
   .map-atoll-label-primary {
-    font-size: 10.5px;
+    font-size: 13.5px;
   }
 
   .map-atoll-label-secondary {
-    font-size: 8.5px;
+    font-size: 11px;
   }
 }
 
@@ -1157,7 +1168,15 @@
   }
 
   .map-panel .map-selected-callout-name {
-    font-size: 8.5px;
+    font-size: 10px;
+  }
+
+  .map-panel .map-atoll-label-primary {
+    font-size: 17.5px;
+  }
+
+  .map-panel .map-atoll-label-secondary {
+    font-size: 13.5px;
   }
 
   .map-panel .map-toolbar.is-horizontal {

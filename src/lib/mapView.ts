@@ -19,7 +19,7 @@ const latitudeAnchors: ReadonlyArray<readonly [number, number]> = [
 ];
 
 const MLE = { lng: 73.499, lat: 4.192 } as const;
-const MIN_MARKER_DISTANCE = 11;
+const MIN_MARKER_DISTANCE = 13;
 const MARKER_DISTANCE_EPSILON = 1e-9;
 const MAX_COLLISION_PASSES = 100;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -222,10 +222,37 @@ export function clampMapZoom(value: number): number {
   return Math.min(1.8, Math.max(1, value));
 }
 
-export function mapZoomTransform(zoom: number): string {
+export interface MapPan {
+  x: number;
+  y: number;
+}
+
+export const DEFAULT_MAP_PAN: MapPan = Object.freeze({ x: 0, y: 0 });
+
+export function clampMapPan(pan: MapPan, zoom: number): MapPan {
+  const clampedZoom = clampMapZoom(zoom);
+  const maximumX = (chartFrame.width * (clampedZoom - 1)) / 2;
+  const maximumY = (chartFrame.height * (clampedZoom - 1)) / 2;
+  const clampAxis = (value: number, maximum: number) =>
+    Math.round(
+      Math.min(maximum, Math.max(-maximum, value)) * 1000,
+    ) / 1000;
+
+  return {
+    x: clampAxis(pan.x, maximumX),
+    y: clampAxis(pan.y, maximumY),
+  };
+}
+
+export function mapZoomTransform(
+  zoom: number,
+  pan: MapPan = DEFAULT_MAP_PAN,
+): string {
+  const clampedZoom = clampMapZoom(zoom);
+  const clampedPan = clampMapPan(pan, clampedZoom);
   const centerX = chartFrame.width / 2;
   const centerY = chartFrame.height / 2;
-  return `translate(${centerX} ${centerY}) scale(${clampMapZoom(
-    zoom,
-  )}) translate(${-centerX} ${-centerY})`;
+  return `translate(${centerX + clampedPan.x} ${
+    centerY + clampedPan.y
+  }) scale(${clampedZoom}) translate(${-centerX} ${-centerY})`;
 }

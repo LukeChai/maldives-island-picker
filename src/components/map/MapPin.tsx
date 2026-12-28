@@ -14,7 +14,7 @@ interface MapPinProps {
 }
 
 const teardropPath =
-  "M0,-13 C-4.5,-13 -7.6,-9.6 -7.6,-5.2 C-7.6,-1.1 0,6 0,6 C0,6 7.6,-1.1 7.6,-5.2 C7.6,-9.6 4.5,-13 0,-13 Z";
+  "M0,-9.5 C-3.2,-9.5 -5.4,-7 -5.4,-3.8 C-5.4,-0.8 0,4.4 0,4.4 C0,4.4 5.4,-0.8 5.4,-3.8 C5.4,-7 3.2,-9.5 0,-9.5 Z";
 
 function ExcludedMarker({
   glyph,
@@ -62,13 +62,13 @@ export function MapPin({
 }: MapPinProps) {
   const { island } = result;
   const glyph = transferGlyph(island.transfer.mode);
-  const markerSize = favorite ? 7.25 : 6.4;
+  const markerSize = favorite ? 5.6 : 4.9;
   const offsetX = projectedPoint.x - point.x;
   const offsetY = projectedPoint.y - point.y;
   const offsetDistance = Math.hypot(offsetX, offsetY);
-  const hasLeaderTick = offsetDistance > 10;
+  const hasLeaderTick = offsetDistance > 8;
   const leaderScale = hasLeaderTick
-    ? Math.min(10, offsetDistance) / offsetDistance
+    ? Math.min(8, offsetDistance) / offsetDistance
     : 0;
   const exclusionReason =
     result.excludedReasons.join("；") || "未满足当前筛选条件";
@@ -148,9 +148,9 @@ export function MapPin({
 
       {selected && (
         <g className="map-selected-radar" aria-hidden="true">
-          <circle className="is-outer" r="36" />
-          <circle className="is-middle" r="24" />
-          <circle className="is-inner map-radar-pulse" r="14" />
+          <circle className="is-outer" r="31" />
+          <circle className="is-middle" r="20" />
+          <circle className="is-inner map-radar-pulse" r="11" />
         </g>
       )}
 
@@ -158,7 +158,7 @@ export function MapPin({
         <>
           <circle
             className="map-favorite-ring"
-            r={selected ? 12 : markerSize + 4.2}
+            r={selected ? 10 : markerSize + 3.4}
           />
           <g className="map-favorite-capsule">
             <rect x="8" y="7" width="34" height="16" rx="8" />
