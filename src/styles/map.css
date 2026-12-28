@@ -430,9 +430,9 @@
 
 .map-island-pin.is-excluded .map-pin-shape {
   fill: var(--excluded-500);
-  stroke: rgba(215, 233, 238, 0.72);
-  stroke-width: 0.9;
-  opacity: 0.78;
+  stroke: #c8dce6;
+  stroke-width: 1.1;
+  stroke-opacity: 0.35;
 }
 
 .map-island-pin.is-selected .map-pin-shape {
@@ -534,7 +534,7 @@
 }
 
 .map-selected-callout text {
-  fill: var(--text-on-gold);
+  fill: #1e1605;
   font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
@@ -781,7 +781,7 @@
 }
 
 .map-footer-swatch.is-excluded {
-  background: var(--text-muted);
+  background: var(--excluded-500);
 }
 
 .map-footer-count.is-matched {
