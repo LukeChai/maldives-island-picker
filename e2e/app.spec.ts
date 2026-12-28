@@ -89,6 +89,17 @@ test("renders the reference reef chart structure", async ({ page }) => {
       "none",
     );
   }
+  await map.locator(".map-island-pin").first().press("Enter");
+  for (const selector of [".map-route", ".airport-marker"]) {
+    await expect(map.locator(selector)).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(map.locator(selector)).toHaveAttribute(
+      "pointer-events",
+      "none",
+    );
+  }
   await expect(map.locator('.map-island-pin[tabindex="0"]')).toHaveCount(36);
   await expect(page.locator(".visually-hidden button")).toHaveCount(36);
 });

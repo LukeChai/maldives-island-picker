@@ -131,10 +131,10 @@ export function MapCanvas({
             <stop offset="100%" stopColor="#04101f" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={lagoonInnerId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#041426" stopOpacity="0.92" />
-            <stop offset="55%" stopColor="#072840" stopOpacity="0.82" />
-            <stop offset="84%" stopColor="#0d5b73" stopOpacity="0.78" />
-            <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.65" />
+            <stop offset="0%" stopColor="#041426" />
+            <stop offset="55%" stopColor="#072840" />
+            <stop offset="84%" stopColor="#0d5b73" />
+            <stop offset="100%" stopColor="#22d3ee" />
           </radialGradient>
           <radialGradient id={radarGlowId} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#e8c07a" stopOpacity="0.22" />
@@ -393,6 +393,8 @@ export function MapCanvas({
           {selectedPoint && (
             <path
               className="map-route"
+              aria-hidden="true"
+              pointerEvents="none"
               d={`M ${chartFrame.airport.x} ${chartFrame.airport.y} Q ${
                 (chartFrame.airport.x + selectedPoint.x) / 2 + 34
               } ${(chartFrame.airport.y + selectedPoint.y) / 2 - 30} ${
@@ -404,6 +406,8 @@ export function MapCanvas({
           <g
             className="airport-marker"
             transform={`translate(${chartFrame.airport.x} ${chartFrame.airport.y})`}
+            aria-hidden="true"
+            pointerEvents="none"
           >
             <circle className="airport-marker-ring" r="10" />
             <path
