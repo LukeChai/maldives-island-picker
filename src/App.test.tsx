@@ -67,7 +67,7 @@ describe("island picker editorial workbench", () => {
     expect(mapFilters).not.toBeNull();
     fireEvent.click(
       within(mapFilters as HTMLElement).getByRole("button", {
-        name: "水上飞机",
+        name: "移除筛选：水上飞机",
       }),
     );
 
@@ -83,6 +83,57 @@ describe("island picker editorial workbench", () => {
           expect(nextSearch.get(key)).toBe(value);
         }
       }
+    });
+  });
+
+  it("renders the stitch map chrome in one horizontal control row", () => {
+    const { container } = render(<App />);
+    const chrome = container.querySelector(".map-topbar");
+
+    expect(chrome).toContainElement(
+      container.querySelector(".map-decision-capsule"),
+    );
+    expect(container.querySelector(".map-toolbar")).toHaveClass(
+      "is-horizontal",
+    );
+    expect(container.querySelector(".map-active-filters")).toBeInTheDocument();
+  });
+
+  it("moves focus to the next chip after removing a map filter", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?transfer=seaplane,speedboat",
+    );
+    render(<App />);
+
+    const buttons = screen.getAllByRole("button", {
+      name: /^移除筛选：/,
+    });
+    fireEvent.click(buttons[0]);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("transfer=speedboat");
+      expect(window.location.search).not.toContain("seaplane");
+      expect(buttons[1]).toHaveFocus();
+    });
+  });
+
+  it("focuses the map stage after removing the last map filter", async () => {
+    window.history.replaceState(null, "", "/?transfer=seaplane");
+    const { container } = render(<App />);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "移除筛选：水上飞机",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /^移除筛选：/ }),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector(".map-stage")).toHaveFocus();
     });
   });
 
