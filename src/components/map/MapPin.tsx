@@ -147,13 +147,10 @@ export function MapPin({
       )}
 
       {selected && (
-        <g
-          className="map-selected-radar map-radar-pulse"
-          aria-hidden="true"
-        >
+        <g className="map-selected-radar" aria-hidden="true">
           <circle className="is-outer" r="36" />
           <circle className="is-middle" r="24" />
-          <circle className="is-inner" r="14" />
+          <circle className="is-inner map-radar-pulse" r="14" />
         </g>
       )}
 

@@ -494,7 +494,7 @@
 }
 
 .map-radar-pulse {
-  animation: map-radar-pulse 2.4s ease-in-out infinite;
+  animation: map-radar-pulse 2s ease-out infinite;
 }
 
 @keyframes map-radar-pulse {
@@ -1243,6 +1243,7 @@
   }
 
   .map-footer-shortlist {
+    flex-wrap: wrap;
     gap: 5px;
     padding-left: 8px;
   }
@@ -1252,7 +1253,12 @@
   }
 
   .map-footer-hint {
-    display: none;
+    display: block;
+    flex: 1 1 100%;
+    order: 3;
+    padding: 2px 4px 1px;
+    border-left: 0;
+    text-align: right;
   }
 
   .map-footer-compare {

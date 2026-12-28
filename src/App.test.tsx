@@ -150,6 +150,13 @@ describe("island picker editorial workbench", () => {
       container.querySelector(".map-selected-radar"),
     ).toBeInTheDocument();
     expect(
+      container.querySelector(".map-selected-radar .is-inner"),
+    ).toHaveClass("map-radar-pulse");
+    expect(container.querySelector(".map-selected-radar .is-outer")).not
+      .toHaveClass("map-radar-pulse");
+    expect(container.querySelector(".map-selected-radar .is-middle")).not
+      .toHaveClass("map-radar-pulse");
+    expect(
       container.querySelector(".map-selected-callout"),
     ).toBeInTheDocument();
   });

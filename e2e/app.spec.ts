@@ -90,6 +90,12 @@ test("renders the reference reef chart structure", async ({ page }) => {
     );
   }
   await map.locator(".map-island-pin").first().press("Enter");
+  const radarPulse = map.locator(
+    ".map-selected-radar .is-inner.map-radar-pulse",
+  );
+  await expect(radarPulse).toHaveCount(1);
+  await expect(radarPulse).toHaveCSS("animation-duration", "2s");
+  await expect(radarPulse).toHaveCSS("animation-timing-function", "ease-out");
   for (const selector of [".map-route", ".airport-marker"]) {
     await expect(map.locator(selector)).toHaveAttribute(
       "aria-hidden",
@@ -200,6 +206,7 @@ test("uses segmented map and list views plus a detail sheet on mobile", async ({
 
   await page.getByRole("tab", { name: "海图探索" }).click();
   await expect(page.locator(".map-view-pane")).toBeVisible();
+  await expect(page.locator(".map-footer-hint")).toBeVisible();
   await expect(page.locator(".compare-tray")).toContainText("1/5");
   await expectNoHorizontalOverflow(page);
   await expectMapFitsViewport(page);
@@ -290,11 +297,15 @@ test("freezes the selected radar under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.locator(".map-island-pin").first().click();
-  await expect(page.locator(".map-radar-pulse")).toHaveCSS(
+  const radarPulse = page.locator(
+    ".map-selected-radar .is-inner.map-radar-pulse",
+  );
+  await expect(radarPulse).toHaveCount(1);
+  await expect(radarPulse).toHaveCSS(
     "animation-name",
     "none",
   );
-  await expect(page.locator(".map-radar-pulse")).toHaveCSS("opacity", "0.65");
+  await expect(radarPulse).toHaveCSS("opacity", "0.65");
 });
 
 test("keeps the scored comparison matrix horizontally scrollable", async ({
