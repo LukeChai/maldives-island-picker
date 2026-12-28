@@ -203,6 +203,19 @@
     padding-right: 0;
   }
 
+  .app-shell .map-active-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .app-shell .map-active-filters.is-empty {
+    overflow: hidden;
+  }
+
   .app-shell .map-favorites-capsule {
     display: none;
   }

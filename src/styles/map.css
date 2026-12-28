@@ -131,6 +131,7 @@
 .map-filter-chip {
   min-height: 26px;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
@@ -1124,6 +1125,22 @@
 
   .map-panel .map-active-filters.is-empty {
     margin-top: 0;
+  }
+
+  .map-panel .map-ocean-label.is-serif,
+  .map-panel .map-transfer-range-label {
+    display: none;
+  }
+
+  .map-panel .map-selected-callout text {
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-panel .map-selected-callout-name {
+    font-size: 8.5px;
   }
 
   .map-panel .map-toolbar.is-horizontal {

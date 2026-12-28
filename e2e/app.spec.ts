@@ -110,6 +110,171 @@ test("renders the reference reef chart structure", async ({ page }) => {
   await expect(page.locator(".visually-hidden button")).toHaveCount(36);
 });
 
+test("map zoom preserves child geometry and resets exactly", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const chart = page.locator(".map-chart");
+  const pin = page.locator(
+    ".map-island-pin[data-island-id='hideaway-beach']",
+  );
+  await pin.focus();
+  await page.keyboard.press("Enter");
+
+  const pinTransform = await pin.getAttribute("transform");
+  const routePath = await page.locator(".map-route").getAttribute("d");
+  const before = await chart.getAttribute("transform");
+  await page.getByRole("button", { name: "放大海图" }).click();
+  const zoomed = await chart.getAttribute("transform");
+
+  expect(zoomed).not.toBe(before);
+  await expect(pin).toHaveAttribute("transform", pinTransform!);
+  await expect(page.locator(".map-route")).toHaveAttribute("d", routePath!);
+
+  await page.getByRole("button", { name: "重置视角" }).click();
+  await expect(chart).toHaveAttribute("transform", before!);
+});
+
+test("removes one map filter chip and keeps the map usable", async ({
+  page,
+}) => {
+  await page.goto("/?transfer=seaplane,speedboat");
+  const beforeCount = Number(
+    await page.locator(".map-count strong").textContent(),
+  );
+  await page
+    .getByRole("button", { name: "移除筛选：水上飞机" })
+    .click();
+
+  await expect(page).toHaveURL(/transfer=speedboat/);
+  await expect(
+    page.getByRole("button", { name: "移除筛选：快艇" }),
+  ).toBeFocused();
+  const afterCount = Number(
+    await page.locator(".map-count strong").textContent(),
+  );
+  expect(afterCount).not.toBe(beforeCount);
+  await expect(
+    page.locator(".right-rail .browser-row.browser-matched"),
+  ).toHaveCount(afterCount);
+  await expect(page.locator(".map-island-pin.is-matched")).toHaveCount(
+    afterCount,
+  );
+  await expect(page.locator(".map-island-pin")).toHaveCount(36);
+});
+
+test("keeps the 1024 desktop map chrome separated", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+
+  const capsule = await page.locator(".map-decision-capsule").boundingBox();
+  const toolbar = await page.locator(".map-toolbar").boundingBox();
+  expect(capsule).not.toBeNull();
+  expect(toolbar).not.toBeNull();
+  const intersects =
+    capsule!.x < toolbar!.x + toolbar!.width &&
+    capsule!.x + capsule!.width > toolbar!.x &&
+    capsule!.y < toolbar!.y + toolbar!.height &&
+    capsule!.y + capsule!.height > toolbar!.y;
+  expect(intersects).toBe(false);
+  await expectNoHorizontalOverflow(page);
+
+  await page.goto(
+    "/?q=Ari&transfer=seaplane,speedboat&stars=5&meals=HB&rooms=overwater&family=1&reef=1&prefs=quiet",
+  );
+  const filterLayout = await page
+    .locator(".map-active-filters")
+    .evaluate((row) => ({
+      clientWidth: row.clientWidth,
+      scrollWidth: row.scrollWidth,
+      flexWrap: getComputedStyle(row).flexWrap,
+      chipTops: Array.from(
+        row.querySelectorAll<HTMLElement>(".map-filter-chip"),
+        (chip) => Math.round(chip.getBoundingClientRect().top),
+      ),
+    }));
+  expect(filterLayout.chipTops.length).toBeGreaterThan(1);
+  expect(filterLayout.flexWrap).toBe("nowrap");
+  expect(filterLayout.scrollWidth).toBeGreaterThan(
+    filterLayout.clientWidth,
+  );
+  expect(new Set(filterLayout.chipTops).size).toBe(1);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("keeps an edge island callout inside the chart frame", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const extremeId = await page.locator(".map-island-pin").evaluateAll((pins) =>
+    pins.reduce(
+      (best, pin) => {
+        const y = Number((pin as SVGGElement).dataset.chartY);
+        return y > best.y
+          ? { id: pin.getAttribute("data-island-id"), y }
+          : best;
+      },
+      { id: null as string | null, y: Number.NEGATIVE_INFINITY },
+    ).id,
+  );
+  const pin = page.locator(
+    `.map-island-pin[data-island-id="${extremeId}"]`,
+  );
+  await pin.focus();
+  await page.keyboard.press("Enter");
+
+  const frame = await page.locator(".maldives-map").evaluate((svg) => {
+    const matrix = (svg as SVGSVGElement).getScreenCTM();
+    return matrix
+      ? {
+          x: matrix.e,
+          y: matrix.f,
+          width: matrix.a * 780,
+          height: matrix.d * 680,
+        }
+      : null;
+  });
+  const callout = await page.locator(".map-selected-callout").boundingBox();
+  expect(frame).not.toBeNull();
+  expect(callout).not.toBeNull();
+  expect(callout!.x).toBeGreaterThanOrEqual(frame!.x);
+  expect(callout!.y).toBeGreaterThanOrEqual(frame!.y);
+  expect(callout!.x + callout!.width).toBeLessThanOrEqual(
+    frame!.x + frame!.width,
+  );
+  expect(callout!.y + callout!.height).toBeLessThanOrEqual(
+    frame!.y + frame!.height,
+  );
+});
+
+test("keeps mobile edge island annotations compact and controls usable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  await expect(
+    page.locator(".map-ocean-label.is-serif").first(),
+  ).toBeHidden();
+  await expect(
+    page.locator(".map-transfer-range-label").first(),
+  ).toBeHidden();
+
+  const pin = page.locator(".map-island-pin").first();
+  await pin.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.locator(".map-selected-callout-name"),
+  ).toHaveCSS("max-width", "92px");
+  await expect(page.locator(".map-footer-hint")).toHaveText(
+    "满 2 座即可并排对比",
+  );
+  await expect(page.locator(".map-footer-hint")).toBeVisible();
+  await expect(page.locator(".map-island-pin")).toHaveCount(36);
+  await expectNoHorizontalOverflow(page);
+});
+
 test("filters, favorites, compares, and restores from a shared state", async ({
   page,
 }) => {
