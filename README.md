@@ -2,7 +2,7 @@
 
 一个纯静态的马尔代夫度假岛筛选与比较工具。它用预算、上岛方式、房型、餐制、儿童政策、房礁和旅行偏好缩小范围，再通过联动地图、候选列表和岛屿档案帮助阅读取舍，并把最多 5 座心仪岛放到同一张表里比较。
 
-线上地址（启用 GitHub Pages 后）：<https://lukechai.github.io/maldives-island-picker/>
+线上地址：<https://lukechai.github.io/maldives-island-picker/>
 
 ## 项目能力
 
@@ -10,7 +10,7 @@
 - 旺季/淡季两套预算口径，统一按 2 名成人、5 天 4 晚估算。
 - 搜索、预算、上岛方式、星级、房型、餐制、儿童和房礁筛选。
 - 最多 3 个旅行偏好，按硬条件过滤并计算可解释的匹配分。
-- 海岸地图、候选列表和岛屿档案联动；被排除的岛仍保留在地图中并显示原因。
+- 海图探索、候选列表和岛屿档案联动；被排除的岛仍保留在地图中并显示原因。
 - 岛屿档案包含预算、交通、自然条件、房型、餐制、适合人群和主要取舍。
 - 空结果恢复会基于真实匹配数推荐单步放宽条件，而不是返回固定示例。
 - 最多 5 座心仪岛并排比较，底部收藏托盘可随时查看、移除或重新打开比较。
@@ -20,7 +20,7 @@
 ## 技术栈
 
 - Vite + React 19 + TypeScript
-- D3 Geo + 本地马尔代夫环礁 GeoJSON
+- 原生 SVG 海图 + 本地策展地图几何
 - Zod 数据校验
 - Vitest + Testing Library
 - Playwright
@@ -73,6 +73,7 @@ npm run verify
 | `src/lib/filter.ts` | `npm test -- src/lib/filter.test.ts` |
 | `src/lib/urlState.ts` | `npm test -- src/lib/urlState.test.ts` |
 | `src/App.tsx`、`src/components/*` | `npm test -- src/App.test.tsx` |
+| `src/components/map/*`、地图视觉或布局 | `npm run test:e2e -- e2e/map-panel.spec.ts` |
 | 跨页面流程、响应式交互 | `npm run test:e2e` |
 | 发布前 | `npm run verify` |
 
@@ -80,10 +81,11 @@ npm run verify
 
 ```text
 src/
-├── components/        # 筛选、地图、候选列表、详情、空结果恢复与收藏比较
-├── data/              # 岛屿类型、Zod schema、策展数据
+├── components/        # 筛选、候选列表、详情、空结果恢复与收藏比较
+│   └── map/           # SVG 海图底图、控件、标记与图例
+├── data/              # 岛屿类型、Zod schema、策展数据与海图几何
 ├── lib/               # 筛选评分、URL 状态
-├── assets/            # 本地环礁 GeoJSON
+├── assets/            # 保留的马尔代夫环礁地理数据来源
 ├── App.tsx            # 应用状态与页面组合
 ├── styles.css         # 有序样式入口
 └── styles/            # 基础、组件、覆盖层与响应式样式
@@ -99,7 +101,8 @@ AGENTS.md              # 贡献者修改、测试与提交流程
 ## 文档
 
 - [设计与架构](docs/design.md)
-- [当前改版实施计划](docs/superpowers/plans/2026-12-24-stitch-atoll-edit-redesign.md)
+- [Midnight Ocean UI 改版计划](docs/superpowers/plans/2026-12-25-stitch-midnight-ocean-ui-refactor.md)
+- [桌面海图 1:1 精细化还原计划](docs/superpowers/plans/2026-12-25-stitch-desktop-map-pixel-parity.md)
 - [贡献者指南](AGENTS.md)
 
 ## 数据维护
@@ -135,6 +138,8 @@ AGENTS.md              # 贡献者修改、测试与提交流程
 3. 构建并上传 `dist`。
 4. 自动启用（如尚未启用）并部署到 GitHub Pages。
 
+地图截图回归使用 Windows 基线，因此 build job 在 `windows-latest` 上运行；deploy job 仍在 `ubuntu-latest` 上执行。
+
 若仓库策略禁止工作流自动启用 Pages，请在 **Settings > Pages** 中将 Source 手动设为 **GitHub Actions** 后重新运行工作流。
 
 Vite 使用 `base: "./"`，因此构建结果可部署在仓库子路径。
@@ -142,9 +147,10 @@ Vite 使用 `base: "./"`，因此构建结果可部署在仓库子路径。
 ## 地图数据与许可
 
 - 来源：[GeoBoundaries](https://www.geoboundaries.org/) 的 Maldives ADM1 simplified GeoJSON。
-- 文件：`src/assets/maldives-atolls.json`。
+- 文件：`src/assets/maldives-atolls.json`，作为地图轮廓来源记录和后续维护资产保留。
 - 许可：[Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
-- 用途：绘制环礁轮廓和导航示意，不用于精确航海、边界或测绘。
+- 运行时：当前 SVG 海图由 `src/data/mapChart.ts` 的策展几何绘制，不直接加载该 GeoJSON。
+- 用途：导航示意与地图维护参考，不用于精确航海、边界或测绘。
 
 ## 边界
 
