@@ -27,8 +27,8 @@ async function expectMapFitsViewport(page: Page) {
         : null,
       bottomRight: matrix
         ? {
-            x: matrix.a * 960 + matrix.e,
-            y: matrix.d * 580 + matrix.f,
+            x: matrix.a * 780 + matrix.e,
+            y: matrix.d * 680 + matrix.f,
           }
         : null,
     };
@@ -49,7 +49,7 @@ async function expectMapFitsViewport(page: Page) {
 async function expectReadableMapChart(page: Page) {
   const widthRatio = await page.evaluate(() => {
     const svg = document.querySelector(".maldives-map");
-    const chart = document.querySelector(".atoll-shape");
+    const chart = document.querySelector(".map-chart");
 
     if (!svg || !chart) return 0;
 
@@ -61,6 +61,37 @@ async function expectReadableMapChart(page: Page) {
 
   expect(widthRatio).toBeGreaterThanOrEqual(0.32);
 }
+
+test("renders the reference reef chart structure", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const map = page.locator(".maldives-map");
+  await expect(map).toHaveAttribute("viewBox", "0 0 780 680");
+  await expect(map.locator(".map-atoll")).toHaveCount(19);
+  await expect(map.locator(".map-atoll-label")).toHaveCount(14);
+  await expect(map.locator(".map-leader-line")).toHaveCount(14);
+  await expect(map.locator(".map-island-pin")).toHaveCount(36);
+  for (const selector of [
+    ".map-ocean-grid",
+    ".map-bathymetry",
+    ".map-atoll",
+    ".map-atoll-label",
+    ".map-leader-line",
+    ".map-compass",
+  ]) {
+    await expect(map.locator(selector).first()).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(map.locator(selector).first()).toHaveAttribute(
+      "pointer-events",
+      "none",
+    );
+  }
+  await expect(map.locator('.map-island-pin[tabindex="0"]')).toHaveCount(36);
+  await expect(page.locator(".visually-hidden button")).toHaveCount(36);
+});
 
 test("filters, favorites, compares, and restores from a shared state", async ({
   page,
