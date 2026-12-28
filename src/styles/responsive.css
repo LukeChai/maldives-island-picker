@@ -207,7 +207,7 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 4px;
+    padding: 6px 6px 4px;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
   }

@@ -199,6 +199,40 @@ test("keeps the 1024 desktop map chrome separated", async ({ page }) => {
     filterLayout.clientWidth,
   );
   expect(new Set(filterLayout.chipTops).size).toBe(1);
+
+  const firstChip = page.locator(".map-filter-chip").first();
+  await firstChip.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const focusRing = await page.locator(".map-active-filters").evaluate((row) => {
+    const chip = row.querySelector<HTMLElement>(".map-filter-chip");
+    if (!chip) return null;
+
+    const rowRect = row.getBoundingClientRect();
+    const chipRect = chip.getBoundingClientRect();
+    const style = getComputedStyle(chip);
+    const inset =
+      Number.parseFloat(style.outlineWidth) +
+      Number.parseFloat(style.outlineOffset);
+
+    return {
+      outlineStyle: style.outlineStyle,
+      ringTop: chipRect.top - inset,
+      ringRight: chipRect.right + inset,
+      ringBottom: chipRect.bottom + inset,
+      ringLeft: chipRect.left - inset,
+      rowTop: rowRect.top,
+      rowRight: rowRect.right,
+      rowBottom: rowRect.bottom,
+      rowLeft: rowRect.left,
+    };
+  });
+  expect(focusRing).not.toBeNull();
+  expect(focusRing!.outlineStyle).not.toBe("none");
+  expect(focusRing!.ringTop).toBeGreaterThanOrEqual(focusRing!.rowTop);
+  expect(focusRing!.ringRight).toBeLessThanOrEqual(focusRing!.rowRight);
+  expect(focusRing!.ringBottom).toBeLessThanOrEqual(focusRing!.rowBottom);
+  expect(focusRing!.ringLeft).toBeGreaterThanOrEqual(focusRing!.rowLeft);
   await expectNoHorizontalOverflow(page);
 });
 
