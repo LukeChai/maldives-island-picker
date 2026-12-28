@@ -28,6 +28,7 @@ import {
   getRecoverySuggestions,
   maxPeakBudget,
 } from "./lib/filter";
+import { getMapFilterChips } from "./lib/mapFilterChips";
 import {
   sanitizeFilters,
   searchToState,
@@ -139,6 +140,10 @@ export function App() {
     () =>
       resultCount === 0 ? getRecoverySuggestions(islands, filters) : [],
     [filters, resultCount],
+  );
+  const mapFilterChips = useMemo(
+    () => getMapFilterChips(filters, roundedMax),
+    [filters, roundedMax],
   );
   const activeFilterCount = countActiveFilters(filters);
 
@@ -300,6 +305,11 @@ export function App() {
     compareReturnFocusRef.current?.focus();
   };
 
+  const removeMapFilter = (id: string) => {
+    const chip = mapFilterChips.find((item) => item.id === id);
+    if (chip) setFilters(chip.nextFilters);
+  };
+
   const openRightRail = () => {
     setRightRail("list");
     setSelectedId(null);
@@ -457,7 +467,10 @@ export function App() {
               results={results}
               favorites={favorites}
               selectedId={selectedId}
+              activeFilters={mapFilterChips}
+              onRemoveFilter={removeMapFilter}
               onSelect={selectIsland}
+              onOpenCompare={openCompare}
             />
           </div>
 

@@ -45,6 +45,47 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
+  it("removes only the selected map transfer chip and updates the URL", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?q=Ari&transfer=seaplane,speedboat&stars=5&meals=HB&rooms=overwater&family=1&reef=1&prefs=quiet",
+    );
+
+    const { container } = render(<App />);
+
+    await waitFor(() => {
+      expect(new URLSearchParams(window.location.search).get("transfer")).toBe(
+        "seaplane,speedboat",
+      );
+    });
+    const previousSearch = new URLSearchParams(window.location.search);
+    const mapFilters = container.querySelector<HTMLElement>(
+      ".map-active-filters",
+    );
+
+    expect(mapFilters).not.toBeNull();
+    fireEvent.click(
+      within(mapFilters as HTMLElement).getByRole("button", {
+        name: "水上飞机",
+      }),
+    );
+
+    await waitFor(() => {
+      const nextSearch = new URLSearchParams(window.location.search);
+      expect(nextSearch.get("transfer")).toBe("speedboat");
+      expect([...nextSearch.keys()].sort()).toEqual(
+        [...previousSearch.keys()].sort(),
+      );
+
+      for (const [key, value] of previousSearch) {
+        if (key !== "transfer") {
+          expect(nextSearch.get(key)).toBe(value);
+        }
+      }
+    });
+  });
+
   it("switches the right rail from the ranked list to a detail dossier", () => {
     const { container } = render(<App />);
     const firstRow = container.querySelector(".browser-row");

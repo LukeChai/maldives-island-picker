@@ -155,6 +155,60 @@
   font-size: 11px;
 }
 
+.map-active-filters {
+  position: absolute;
+  z-index: 19;
+  top: 70px;
+  left: 14px;
+  max-width: min(560px, calc(100% - 90px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-filter-chip {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(180deg, rgba(232, 192, 122, 0.08), transparent),
+    rgba(30, 30, 24, 0.86);
+  color: var(--gold-200);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 5, 12, 0.24);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.map-filter-chip:hover {
+  border-color: var(--gold-300);
+  background:
+    linear-gradient(180deg, rgba(232, 192, 122, 0.14), transparent),
+    rgba(42, 38, 27, 0.94);
+  color: var(--gold-100);
+}
+
+.map-filter-chip:focus-visible {
+  outline: 2px solid var(--gold-300);
+  outline-offset: 2px;
+}
+
+.map-filter-chip svg {
+  flex: 0 0 auto;
+  color: var(--gold-300);
+}
+
 .map-stage {
   position: relative;
   min-height: 0;
@@ -704,6 +758,13 @@
     font-size: 7.5px;
   }
 
+  .map-panel .map-active-filters {
+    top: 61px;
+    right: 52px;
+    left: 8px;
+    max-width: none;
+  }
+
   .map-panel .map-toolbar {
     top: 8px;
     right: 8px;
@@ -777,7 +838,8 @@
 @media (prefers-reduced-motion: reduce) {
   .map-island-pin .map-pin-shape,
   .map-icon-button,
-  .icon-button {
+  .icon-button,
+  .map-filter-chip {
     transition: none;
   }
 }

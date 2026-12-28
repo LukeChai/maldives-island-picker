@@ -7,6 +7,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  X,
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import atollData from "../assets/maldives-atolls.json";
@@ -15,12 +16,16 @@ import {
   type MatchResult,
   transferLabels,
 } from "../data/types";
+import type { MapFilterChip } from "../lib/mapFilterChips";
 
 interface MapPanelProps {
   results: MatchResult[];
   favorites: string[];
   selectedId: string | null;
+  activeFilters: MapFilterChip[];
+  onRemoveFilter: (id: string) => void;
   onSelect: (id: string) => void;
+  onOpenCompare: () => void;
 }
 
 const airport = { lng: 73.499, lat: 4.192 };
@@ -87,6 +92,8 @@ export function MapPanel({
   results,
   favorites,
   selectedId,
+  activeFilters,
+  onRemoveFilter,
   onSelect,
 }: MapPanelProps) {
   const [zoom, setZoom] = useState(1);
@@ -176,6 +183,22 @@ export function MapPanel({
           已收藏 <strong>{favoriteCount}</strong> / 5
         </span>
       </div>
+
+      {activeFilters.length > 0 && (
+        <div className="map-active-filters" aria-label="当前地图筛选">
+          {activeFilters.map((chip) => (
+            <button
+              type="button"
+              className="map-filter-chip"
+              key={chip.id}
+              onClick={() => onRemoveFilter(chip.id)}
+            >
+              <span>{chip.label}</span>
+              <X size={13} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="map-stage">
         {matchCount === 0 && (
