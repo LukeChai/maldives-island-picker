@@ -286,6 +286,17 @@ test("keeps every map pin and the empty recovery card unobstructed", async ({
   await expectNoHorizontalOverflow(page);
 });
 
+test("freezes the selected radar under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator(".map-island-pin").first().click();
+  await expect(page.locator(".map-radar-pulse")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(page.locator(".map-radar-pulse")).toHaveCSS("opacity", "0.65");
+});
+
 test("keeps the scored comparison matrix horizontally scrollable", async ({
   page,
 }) => {

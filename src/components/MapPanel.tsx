@@ -1,18 +1,11 @@
-import {
-  Compass,
-  Heart,
-  LocateFixed,
-  MapPin,
-} from "lucide-react";
+import { Compass } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-  type MatchResult,
-  transferLabels,
-} from "../data/types";
+import type { MatchResult } from "../data/types";
 import type { MapFilterChip } from "../lib/mapFilterChips";
 import { clampMapZoom } from "../lib/mapView";
 import { MapCanvas } from "./map/MapCanvas";
 import { MapChrome } from "./map/MapChrome";
+import { MapFooter } from "./map/MapFooter";
 
 interface MapPanelProps {
   results: MatchResult[];
@@ -50,9 +43,13 @@ export function MapPanel({
   activeFilters,
   onRemoveFilter,
   onSelect,
+  onOpenCompare,
 }: MapPanelProps) {
   const [zoom, setZoom] = useState(1);
-  const selected = results.find((result) => result.island.id === selectedId);
+  const [reasonId, setReasonId] = useState<string | null>(null);
+  const reasonResult = results.find(
+    (result) => result.island.id === reasonId,
+  );
   const matchCount = results.filter((result) => result.isMatch).length;
   const excludedCount = results.length - matchCount;
   const emptyReasons = useMemo(
@@ -108,93 +105,31 @@ export function MapPanel({
           selectedId={selectedId}
           zoom={zoom}
           onSelect={onSelect}
+          onShowReason={setReasonId}
         />
 
-        {selected && (
+        {reasonResult && !reasonResult.isMatch && (
           <aside
-            className="map-selection-overlay"
-            aria-label={`${selected.island.nameZh} 当前选岛信息`}
-            aria-live="polite"
+            className="map-reason-tooltip"
+            role="tooltip"
+            aria-label={`${reasonResult.island.nameZh} 暂不匹配原因`}
           >
-            <div className="map-selection-heading">
-              <span className="map-selection-icon" aria-hidden="true">
-                <MapPin size={16} />
-              </span>
-              <div className="map-selection-title">
-                <span>当前选岛</span>
-                <strong>{selected.island.nameZh}</strong>
-                <small>
-                  {selected.island.name} · {selected.island.atollZh}
-                </small>
-              </div>
-              {favorites.includes(selected.island.id) && (
-                <span className="map-selection-favorite">
-                  <Heart size={12} aria-hidden="true" />
-                  已收藏
-                </span>
-              )}
-            </div>
-            <div className="map-selection-facts">
-              <span>
-                <small>筛选状态</small>
-                <strong>
-                  {selected.isMatch
-                    ? selected.score === null
-                      ? "编辑推荐"
-                      : `匹配 ${selected.score}%`
-                    : "当前未匹配"}
-                </strong>
-              </span>
-              <span>
-                <small>上岛交通</small>
-                <strong>
-                  {transferLabels[selected.island.transfer.mode]}
-                </strong>
-              </span>
-            </div>
-            {!selected.isMatch && selected.excludedReasons[0] && (
-              <p className="map-selection-reason">
-                主要限制：{selected.excludedReasons[0]}
-              </p>
-            )}
+            <span>{reasonResult.island.nameZh}</span>
+            <strong>暂不匹配</strong>
+            <p>
+              {reasonResult.excludedReasons.join("；") ||
+                "未满足当前筛选条件"}
+            </p>
           </aside>
         )}
-
-        <div className="map-legend" aria-label="地图图例">
-          <span className="map-legend-item">
-            <i
-              className="map-legend-swatch is-matched"
-              aria-hidden="true"
-            />
-            匹配
-          </span>
-          <span className="map-legend-item">
-            <i
-              className="map-legend-swatch is-favorite"
-              aria-hidden="true"
-            />
-            收藏
-          </span>
-          <span className="map-legend-item">
-            <i
-              className="map-legend-swatch is-selected"
-              aria-hidden="true"
-            />
-            选中
-          </span>
-          <span className="map-legend-item">
-            <i
-              className="map-legend-swatch is-excluded"
-              aria-hidden="true"
-            />
-            排除
-          </span>
-          <span className="map-legend-hint">
-            <LocateFixed size={13} aria-hidden="true" />
-            点选岛屿查看路线
-          </span>
-        </div>
       </div>
+
+      <MapFooter
+        matchCount={matchCount}
+        excludedCount={excludedCount}
+        favoriteCount={favorites.length}
+        onOpenCompare={onOpenCompare}
+      />
 
       <ul className="visually-hidden" aria-label="地图岛屿文字列表">
         {results.map(({ island, isMatch }) => (

@@ -99,6 +99,96 @@ describe("island picker editorial workbench", () => {
     expect(container.querySelector(".map-active-filters")).toBeInTheDocument();
   });
 
+  it("keeps all 36 map pins visible and exposes excluded reasons", () => {
+    window.history.replaceState(null, "", "/?budget=12000");
+    const { container } = render(<App />);
+    const pins = container.querySelectorAll<SVGGElement>(".map-island-pin");
+    expect(pins).toHaveLength(36);
+    expect(
+      Array.from(pins).every((pin) => pin.getAttribute("tabindex") === "0"),
+    ).toBe(true);
+    expect(
+      Array.from(pins).every(
+        (pin) =>
+          pin.hasAttribute("data-island-id") &&
+          pin.hasAttribute("data-chart-x") &&
+          pin.hasAttribute("data-chart-y"),
+      ),
+    ).toBe(true);
+
+    const excluded = container.querySelector<SVGGElement>(
+      ".map-island-pin.is-excluded",
+    );
+    expect(excluded).not.toBeNull();
+    fireEvent.focus(excluded!);
+    expect(
+      container.querySelector(".map-reason-tooltip"),
+    ).toBeInTheDocument();
+    fireEvent.blur(excluded!);
+    expect(
+      container.querySelector(".map-reason-tooltip"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps all 36 focusable map pins in an empty-result state", () => {
+    window.history.replaceState(null, "", "/?q=zzzzzz");
+    const { container } = render(<App />);
+    const pins = container.querySelectorAll<SVGGElement>(".map-island-pin");
+
+    expect(pins).toHaveLength(36);
+    expect(
+      Array.from(pins).every((pin) => pin.getAttribute("tabindex") === "0"),
+    ).toBe(true);
+  });
+
+  it("draws the selected route and radar callout", () => {
+    const { container } = render(<App />);
+    const pin = container.querySelector<SVGGElement>(".map-island-pin");
+    fireEvent.click(pin!);
+    expect(container.querySelector(".map-route")).toBeInTheDocument();
+    expect(
+      container.querySelector(".map-selected-radar"),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(".map-selected-callout"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows live map footer counts and gates compare on two favorites", () => {
+    const firstRender = render(<App />);
+    const firstFooter = firstRender.container.querySelector(".map-footer");
+
+    expect(firstFooter).not.toBeNull();
+    expect(firstFooter).toHaveTextContent("匹配 (36)");
+    expect(firstFooter).toHaveTextContent("暂不匹配 (0)");
+    expect(firstFooter).toHaveTextContent("● 快艇");
+    expect(firstFooter).toHaveTextContent("◆ 水飞");
+    expect(firstFooter).toHaveTextContent("▲ 内飞");
+    expect(firstFooter).toHaveTextContent("心仪收藏 0 / 5");
+    expect(
+      within(firstFooter as HTMLElement).getByRole("button", {
+        name: "并排对比",
+      }),
+    ).toBeDisabled();
+
+    firstRender.unmount();
+    window.history.replaceState(
+      null,
+      "",
+      "/?favorites=bandos,villa-nautica",
+    );
+    const secondRender = render(<App />);
+    const secondFooter =
+      secondRender.container.querySelector(".map-footer");
+
+    expect(secondFooter).toHaveTextContent("心仪收藏 2 / 5");
+    expect(
+      within(secondFooter as HTMLElement).getByRole("button", {
+        name: "并排对比",
+      }),
+    ).toBeEnabled();
+  });
+
   it("moves focus to the next chip after removing a map filter", async () => {
     window.history.replaceState(
       null,

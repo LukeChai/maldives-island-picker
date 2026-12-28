@@ -1,66 +1,125 @@
+import type { ChartPoint } from "../../data/mapChart";
 import type { MatchResult } from "../../data/types";
 import { transferLabels } from "../../data/types";
+import { transferGlyph } from "../../lib/mapView";
 
 interface MapPinProps {
   result: MatchResult;
-  x: number;
-  y: number;
+  point: ChartPoint;
+  projectedPoint: ChartPoint;
   favorite: boolean;
   selected: boolean;
-  pinShadowId: string;
   onSelect: (id: string) => void;
+  onShowReason: (id: string | null) => void;
 }
 
-function markerPath(
-  mode: MatchResult["island"]["transfer"]["mode"],
-  size: number,
-) {
-  if (mode === "seaplane") {
-    return `M 0 ${-size} L ${size} 0 L 0 ${size} L ${-size} 0 Z`;
+const teardropPath =
+  "M0,-13 C-4.5,-13 -7.6,-9.6 -7.6,-5.2 C-7.6,-1.1 0,6 0,6 C0,6 7.6,-1.1 7.6,-5.2 C7.6,-9.6 4.5,-13 0,-13 Z";
+
+function ExcludedMarker({
+  glyph,
+  size,
+}: {
+  glyph: ReturnType<typeof transferGlyph>;
+  size: number;
+}) {
+  if (glyph === "diamond") {
+    return (
+      <path
+        className="map-pin-shape is-excluded-shape"
+        d={`M0 ${-size} L${size} 0 L0 ${size} L${-size} 0 Z`}
+      />
+    );
   }
-  if (mode === "domestic-flight-plus-speedboat") {
-    return `M ${-size * 0.8} ${-size * 0.8} H ${size * 0.8} V ${
-      size * 0.8
-    } H ${-size * 0.8} Z`;
+
+  if (glyph === "triangle") {
+    return (
+      <path
+        className="map-pin-shape is-excluded-shape"
+        d={`M0 ${-size} L${size * 0.92} ${size * 0.72} L${
+          -size * 0.92
+        } ${size * 0.72} Z`}
+      />
+    );
   }
-  return "";
+
+  return (
+    <circle
+      className="map-pin-shape is-excluded-shape"
+      r={size}
+    />
+  );
 }
 
 export function MapPin({
   result,
-  x,
-  y,
+  point,
+  projectedPoint,
   favorite,
   selected,
-  pinShadowId,
   onSelect,
+  onShowReason,
 }: MapPinProps) {
   const { island } = result;
-  const markerSize = selected ? 9 : favorite ? 7.5 : result.isMatch ? 6.5 : 5.5;
-  const tooltip =
-    result.score === null
-      ? `${island.nameZh} / ${island.name} · ${transferLabels[island.transfer.mode]}`
-      : `${island.nameZh} / ${island.name} · 匹配 ${result.score}%`;
+  const glyph = transferGlyph(island.transfer.mode);
+  const markerSize = favorite ? 7.25 : 6.4;
+  const offsetX = projectedPoint.x - point.x;
+  const offsetY = projectedPoint.y - point.y;
+  const offsetDistance = Math.hypot(offsetX, offsetY);
+  const hasLeaderTick = offsetDistance > 10;
+  const leaderScale = hasLeaderTick
+    ? Math.min(10, offsetDistance) / offsetDistance
+    : 0;
+  const exclusionReason =
+    result.excludedReasons.join("；") || "未满足当前筛选条件";
+  const matchState = result.isMatch
+    ? result.score === null
+      ? "符合筛选，编辑推荐"
+      : `符合筛选，匹配 ${result.score}%`
+    : `已被筛选排除，排除原因：${exclusionReason}`;
+  const transferLabel = transferLabels[island.transfer.mode];
+  const ariaLabel = `${island.nameZh}，${island.name}，${matchState}，上岛交通：${transferLabel}${
+    favorite ? "，已收藏" : ""
+  }`;
   const stateClasses = [
     "map-island-pin",
     result.isMatch ? "is-matched" : "is-excluded",
     selected ? "is-selected" : "",
     favorite ? "is-favorite" : "",
+    hasLeaderTick ? "has-leader-tick" : "",
   ]
     .filter(Boolean)
     .join(" ");
+  const calloutText =
+    result.score === null ? "编辑推荐" : `匹配 ${result.score}%`;
+  const calloutWidth = result.score === null ? 126 : 136;
+  const calloutX =
+    point.x + calloutWidth + 18 > 780 ? -calloutWidth - 13 : 13;
+  const calloutY = point.y < 54 ? 17 : -48;
+
+  const showReason = () => {
+    if (!result.isMatch) onShowReason(island.id);
+  };
+  const clearReason = () => onShowReason(null);
 
   return (
     <g
       className={stateClasses}
-      transform={`translate(${x} ${y})`}
+      transform={`translate(${point.x} ${point.y})`}
       role="button"
       tabIndex={0}
-      aria-label={`${island.nameZh}，${island.name}，${
-        result.isMatch ? "符合筛选" : "已被筛选排除"
-      }${favorite ? "，已收藏" : ""}`}
+      aria-label={ariaLabel}
       aria-pressed={selected}
+      data-island-id={island.id}
+      data-chart-x={point.x}
+      data-chart-y={point.y}
       onClick={() => onSelect(island.id)}
+      onFocus={showReason}
+      onBlur={clearReason}
+      onMouseEnter={showReason}
+      onMouseLeave={clearReason}
+      onPointerEnter={showReason}
+      onPointerLeave={clearReason}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -68,37 +127,74 @@ export function MapPin({
         }
       }}
     >
-      <title>{tooltip}</title>
-      {favorite && (
-        <circle className="map-favorite-ring" r={markerSize + 5} />
+      <title>
+        {island.nameZh} / {island.name} · {transferLabel}
+        {result.isMatch
+          ? result.score === null
+            ? " · 编辑推荐"
+            : ` · 匹配 ${result.score}%`
+          : ` · ${exclusionReason}`}
+      </title>
+
+      {hasLeaderTick && (
+        <line
+          className="map-pin-leader-tick"
+          x1="0"
+          y1="0"
+          x2={offsetX * leaderScale}
+          y2={offsetY * leaderScale}
+        />
       )}
+
       {selected && (
+        <g
+          className="map-selected-radar map-radar-pulse"
+          aria-hidden="true"
+        >
+          <circle className="is-outer" r="36" />
+          <circle className="is-middle" r="24" />
+          <circle className="is-inner" r="14" />
+        </g>
+      )}
+
+      {favorite && (
         <>
-          <circle className="map-selected-halo" r={markerSize + 7} />
-          <circle className="map-selected-core" r={markerSize + 3} />
+          <circle
+            className="map-favorite-ring"
+            r={selected ? 12 : markerSize + 4.2}
+          />
+          <g className="map-favorite-capsule">
+            <rect x="8" y="7" width="34" height="16" rx="8" />
+            <text x="25" y="18.3" textAnchor="middle">
+              收藏
+            </text>
+          </g>
         </>
       )}
-      {island.transfer.mode === "speedboat" ? (
-        <circle
-          className="map-pin-shape"
-          r={markerSize}
-          filter={`url(#${pinShadowId})`}
-        />
+
+      {result.isMatch || selected ? (
+        <path className="map-pin-shape is-teardrop" d={teardropPath} />
       ) : (
-        <path
-          className="map-pin-shape"
-          d={markerPath(island.transfer.mode, markerSize)}
-          filter={`url(#${pinShadowId})`}
-        />
+        <ExcludedMarker glyph={glyph} size={markerSize} />
       )}
-      {favorite && !selected && (
+
+      {selected && (
         <g
-          className="map-favorite-capsule"
-          transform={`translate(10 ${markerSize + 3})`}
+          className="map-selected-callout"
+          transform={`translate(${calloutX} ${calloutY})`}
+          aria-hidden="true"
         >
-          <rect width="35" height="16" rx="8" />
-          <text x="17.5" y="11.2" textAnchor="middle">
-            收藏
+          <rect width={calloutWidth} height="30" rx="15" />
+          <text className="map-selected-callout-name" x="12" y="19">
+            {island.nameZh}
+          </text>
+          <text
+            className="map-selected-callout-score"
+            x={calloutWidth - 12}
+            y="19"
+            textAnchor="end"
+          >
+            {calloutText}
           </text>
         </g>
       )}

@@ -11,9 +11,12 @@ import {
   transferRings,
 } from "../../data/mapChart";
 import type { MatchResult } from "../../data/types";
+import { transferLabels } from "../../data/types";
 import {
   mapZoomTransform,
+  mapViewOverrides,
   projectIslandToChart,
+  resolveMarkerPoints,
 } from "../../lib/mapView";
 import { MapPin } from "./MapPin";
 
@@ -23,6 +26,7 @@ interface MapCanvasProps {
   selectedId: string | null;
   zoom: number;
   onSelect: (id: string) => void;
+  onShowReason: (id: string | null) => void;
 }
 
 const oceanLabels = [
@@ -78,6 +82,7 @@ export function MapCanvas({
   selectedId,
   zoom,
   onSelect,
+  onShowReason,
 }: MapCanvasProps) {
   const mapId = useId().replace(/:/g, "");
   const titleId = `map-title-${mapId}`;
@@ -87,10 +92,12 @@ export function MapCanvas({
   const radarGlowId = `radar-glow-${mapId}`;
   const cyanGlowId = `cyan-glow-${mapId}`;
   const goldGlowId = `gold-glow-${mapId}`;
-  const goldTeardropId = `gold-teardrop-${mapId}`;
-  const pinShadowId = `pin-shadow-${mapId}`;
 
   const selected = results.find((result) => result.island.id === selectedId);
+  const markerPoints = useMemo(
+    () => resolveMarkerPoints(results, mapViewOverrides),
+    [results],
+  );
   const orderedResults = useMemo(
     () =>
       [...results].sort(
@@ -101,11 +108,39 @@ export function MapCanvas({
     [favorites, results, selectedId],
   );
 
-  const selectedPoint = selected
-    ? projectIslandToChart(
-        selected.island.coordinates.lng,
-        selected.island.coordinates.lat,
-      )
+  const selectedPoint = selected ? markerPoints[selected.island.id] : null;
+  const routeControl = selectedPoint
+    ? {
+        x: (chartFrame.airport.x + selectedPoint.x) / 2,
+        y: (chartFrame.airport.y + selectedPoint.y) / 2 - 34,
+      }
+    : null;
+  const routeMidpoint =
+    selectedPoint && routeControl
+      ? {
+          x:
+            chartFrame.airport.x * 0.25 +
+            routeControl.x * 0.5 +
+            selectedPoint.x * 0.25,
+          y:
+            chartFrame.airport.y * 0.25 +
+            routeControl.y * 0.5 +
+            selectedPoint.y * 0.25,
+        }
+      : null;
+  const transferPillWidth = 112;
+  const transferPillHeight = 24;
+  const transferPillPoint = routeMidpoint
+    ? {
+        x: Math.min(
+          chartFrame.width - transferPillWidth - 8,
+          Math.max(8, routeMidpoint.x - transferPillWidth / 2),
+        ),
+        y: Math.min(
+          chartFrame.height - transferPillHeight - 8,
+          Math.max(8, routeMidpoint.y - transferPillHeight / 2),
+        ),
+      }
     : null;
   const scaleTransform = mapZoomTransform(zoom);
 
@@ -165,30 +200,6 @@ export function MapCanvas({
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
-          </filter>
-          <g id={goldTeardropId}>
-            <path
-              d="M0,-14 C-4.8,-14 -8.2,-10.3 -8.2,-5.6 C-8.2,-1.2 0,6.5 0,6.5 C0,6.5 8.2,-1.2 8.2,-5.6 C8.2,-10.3 4.8,-14 0,-14 Z"
-              fill="#e8c07a"
-              stroke="#fff4d6"
-              strokeWidth="1"
-            />
-            <circle cx="0" cy="-5.8" r="2.6" fill="#061628" />
-          </g>
-          <filter
-            id={pinShadowId}
-            x="-100%"
-            y="-100%"
-            width="300%"
-            height="300%"
-          >
-            <feDropShadow
-              dx="0"
-              dy="2"
-              stdDeviation="2.5"
-              floodColor="#13343B"
-              floodOpacity="0.16"
-            />
           </filter>
         </defs>
 
@@ -390,18 +401,41 @@ export function MapCanvas({
             </text>
           </g>
 
-          {selectedPoint && (
-            <path
-              className="map-route"
-              aria-hidden="true"
-              pointerEvents="none"
-              d={`M ${chartFrame.airport.x} ${chartFrame.airport.y} Q ${
-                (chartFrame.airport.x + selectedPoint.x) / 2 + 34
-              } ${(chartFrame.airport.y + selectedPoint.y) / 2 - 30} ${
-                selectedPoint.x
-              } ${selectedPoint.y}`}
-            />
-          )}
+          {selected &&
+            selectedPoint &&
+            routeControl &&
+            transferPillPoint && (
+              <g
+                className="map-route-layer"
+                aria-hidden="true"
+                pointerEvents="none"
+              >
+                <path
+                  className="map-route"
+                  aria-hidden="true"
+                  pointerEvents="none"
+                  d={`M ${chartFrame.airport.x},${chartFrame.airport.y} Q ${routeControl.x},${routeControl.y} ${selectedPoint.x},${selectedPoint.y}`}
+                />
+                <g
+                  className="map-transfer-pill"
+                  transform={`translate(${transferPillPoint.x} ${transferPillPoint.y})`}
+                >
+                  <rect
+                    width={transferPillWidth}
+                    height={transferPillHeight}
+                    rx={transferPillHeight / 2}
+                  />
+                  <text
+                    x={transferPillWidth / 2}
+                    y="15.5"
+                    textAnchor="middle"
+                  >
+                    {transferLabels[selected.island.transfer.mode]}{" "}
+                    {selected.island.transfer.minutes} 分钟
+                  </text>
+                </g>
+              </g>
+            )}
 
           <g
             className="airport-marker"
@@ -409,32 +443,37 @@ export function MapCanvas({
             aria-hidden="true"
             pointerEvents="none"
           >
-            <circle className="airport-marker-ring" r="10" />
+            <circle className="airport-marker-ring" r="9.5" />
             <path
               className="airport-marker-plane"
-              d="M -5 -1 H 5 M 0 -6 V 7 M -6 4 L 0 1 L 6 4"
+              d="M0,-7.2 L1.6,-2.4 L7,0.8 L7,2.7 L1.4,1.2 L1.4,5.5 L3.1,6.9 L3.1,8.2 L0,7.2 L-3.1,8.2 L-3.1,6.9 L-1.4,5.5 L-1.4,1.2 L-7,2.7 L-7,0.8 L-1.6,-2.4 Z"
             />
-            <text x="15" y="4">
-              Velana 机场
-            </text>
+            <g className="airport-marker-capsule" transform="translate(15 -11)">
+              <rect width="69" height="22" rx="11" />
+              <text x="34.5" y="14.4" textAnchor="middle">
+                MLE 机场
+              </text>
+            </g>
           </g>
 
           {orderedResults.map((result) => {
-            const point = projectIslandToChart(
+            const projectedPoint = projectIslandToChart(
               result.island.coordinates.lng,
               result.island.coordinates.lat,
             );
+            const point =
+              markerPoints[result.island.id] ?? projectedPoint;
 
             return (
               <MapPin
                 key={result.island.id}
                 result={result}
-                x={point.x}
-                y={point.y}
+                point={point}
+                projectedPoint={projectedPoint}
                 favorite={favorites.includes(result.island.id)}
                 selected={result.island.id === selectedId}
-                pinShadowId={pinShadowId}
                 onSelect={onSelect}
+                onShowReason={onShowReason}
               />
             );
           })}
