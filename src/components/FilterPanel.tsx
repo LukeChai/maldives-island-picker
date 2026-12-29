@@ -763,6 +763,10 @@ export function FilterPanel({
   );
 }
 
+/**
+ * Content-only filter dock. Mount this inside App's existing `.filter-dock`
+ * placement wrapper; the wrapper owns fixed/absolute positioning.
+ */
 export function FilterDock({
   filters,
   maxBudget,
@@ -790,7 +794,7 @@ export function FilterDock({
 
   return (
     <aside
-      className="filter-dock filter-workbench-dock"
+      className="filter-workbench-dock"
       aria-label="选岛筛选工具"
     >
       <div className="filter-workbench-dock__rail">

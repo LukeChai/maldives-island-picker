@@ -738,8 +738,13 @@
   background: var(--gold-300);
 }
 
-/* Desktop dock API. Task 9 mounts FilterDock and owns the App wiring. */
-.app-shell .filter-dock.filter-workbench-dock {
+/*
+ * Content-only dock API. Task 9 mounts FilterDock inside App's existing
+ * `.filter-dock` placement wrapper; that wrapper owns fixed/absolute placement.
+ */
+.app-shell .filter-workbench-dock {
+  position: relative;
+  z-index: 1;
   width: min(780px, calc(100vw - 32px));
   max-width: calc(100vw - 24px);
   display: flex;
