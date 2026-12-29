@@ -993,7 +993,7 @@
 
 .map-selection-overlay {
   position: absolute;
-  z-index: 18;
+  z-index: 20;
   right: auto;
   bottom: 14px;
   left: 14px;

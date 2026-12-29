@@ -84,6 +84,10 @@ export function MapPanel({
     setZoom(1);
     setPan(DEFAULT_MAP_PAN);
   };
+  const selectIsland = (id: string) => {
+    setReasonId(null);
+    onSelect(id);
+  };
   const selectedIsFavorite = selectedResult
     ? favorites.includes(selectedResult.island.id)
     : false;
@@ -161,7 +165,7 @@ export function MapPanel({
           zoom={zoom}
           pan={pan}
           onPanChange={setPan}
-          onSelect={onSelect}
+          onSelect={selectIsland}
           onShowReason={setReasonId}
         />
 
@@ -271,7 +275,7 @@ export function MapPanel({
                 <button
                   type="button"
                   className="map-selection-detail"
-                  onClick={() => onSelect(selectedResult.island.id)}
+                  onClick={() => selectIsland(selectedResult.island.id)}
                   aria-label={`查看${selectedResult.island.nameZh}详情`}
                 >
                   详情
@@ -282,7 +286,7 @@ export function MapPanel({
 
             <div className="map-selection-facts">
               <span>
-                <small>旺季参考</small>
+                <small>旺季参考 · 2 名成人、5 天 4 晚</small>
                 <strong>
                   ${selectedResult.island.budget.peak.min.toLocaleString(
                     "en-US",
@@ -311,7 +315,7 @@ export function MapPanel({
           </aside>
         )}
 
-        {reasonResult && !reasonResult.isMatch && (
+        {reasonResult && !reasonResult.isMatch && !selectedResult && (
           <aside
             className="map-reason-tooltip"
             role="tooltip"
@@ -341,7 +345,7 @@ export function MapPanel({
           <li key={island.id}>
             <button
               type="button"
-              onClick={() => onSelect(island.id)}
+              onClick={() => selectIsland(island.id)}
               aria-pressed={selectedId === island.id}
             >
               {island.nameZh} {island.name}，
