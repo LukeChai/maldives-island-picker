@@ -122,6 +122,7 @@ export function App() {
   const compareAutoCloseFocusRef = useRef(false);
   const detailReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const detailReturnFocusLabelRef = useRef<string | null>(null);
+  const pendingMapFocusIdRef = useRef<string | null>(null);
 
   const results = useMemo(() => applyFilters(islands, filters), [filters]);
   const resultCount = results.filter((result) => result.isMatch).length;
@@ -212,7 +213,24 @@ export function App() {
   }, [compareOpen, filtersOpen, rightRail]);
 
   useEffect(() => {
-    if (rightRail === "detail" || !detailReturnFocusRef.current) return;
+    if (rightRail === "detail") return;
+
+    const pendingMapFocusId = pendingMapFocusIdRef.current;
+    if (pendingMapFocusId) {
+      pendingMapFocusIdRef.current = null;
+      const selectedPin = Array.from(
+        document.querySelectorAll<SVGGElement>(".map-island-pin"),
+      ).find((pin) => pin.dataset.islandId === pendingMapFocusId);
+
+      if (selectedPin) {
+        detailReturnFocusRef.current = null;
+        detailReturnFocusLabelRef.current = null;
+        selectedPin.focus();
+        return;
+      }
+    }
+
+    if (!detailReturnFocusRef.current) return;
 
     const previous = detailReturnFocusRef.current;
     const label = detailReturnFocusLabelRef.current;
@@ -297,6 +315,7 @@ export function App() {
   };
 
   const showSelectedOnMap = () => {
+    pendingMapFocusIdRef.current = selectedId;
     setMobileView("map");
     setRightRail("list");
   };

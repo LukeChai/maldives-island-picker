@@ -393,6 +393,45 @@ describe("island picker editorial workbench", () => {
     });
   });
 
+  it("focuses the selected map pin after showing a mobile list detail on the map", async () => {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "岛屿列表" }));
+
+    const mobileBrowser = container.querySelector(".mobile-browser-pane");
+    expect(mobileBrowser).not.toBeNull();
+    fireEvent.click(
+      within(mobileBrowser as HTMLElement).getAllByRole("button", {
+        name: /^查看 .+ 详情$/,
+      })[0],
+    );
+
+    const selectedPin = container.querySelector<SVGGElement>(
+      ".map-island-pin.is-selected",
+    );
+    const selectedIslandId = selectedPin?.dataset.islandId;
+    expect(selectedIslandId).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "查看海图位置" }),
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector(".dossier-panel")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("tab", { name: "海图探索" }),
+      ).toHaveAttribute("aria-selected", "true");
+
+      const selectedPins = container.querySelectorAll<SVGGElement>(
+        ".map-island-pin.is-selected",
+      );
+      expect(selectedPins).toHaveLength(1);
+      expect(selectedPins[0]).toHaveAttribute(
+        "data-island-id",
+        selectedIslandId,
+      );
+      expect(selectedPins[0]).toHaveFocus();
+    });
+  });
+
   it("does not expose a sharing control", () => {
     render(<App />);
 
