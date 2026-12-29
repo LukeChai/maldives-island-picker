@@ -436,7 +436,7 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
-  it("returns focus to the filter trigger after clearing favorites from comparison", async () => {
+  it("returns focus to the visible dock toggle after clearing favorites from comparison", async () => {
     const favoriteIds = islands.slice(0, 2).map((island) => island.id);
     window.history.replaceState(
       null,
@@ -446,6 +446,9 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
     const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    const dockToggle = screen.getByRole("button", {
+      name: "收起心仪收藏，当前 2 座",
+    });
     fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
 
     fireEvent.click(
@@ -456,11 +459,14 @@ describe("island picker editorial workbench", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(filterTrigger).toHaveFocus();
+      expect(dockToggle).toHaveAttribute("aria-expanded", "false");
+      expect(dockToggle).toHaveAccessibleName("展开心仪收藏，当前 0 座");
+      expect(dockToggle).toHaveFocus();
+      expect(filterTrigger).not.toHaveFocus();
     });
   });
 
-  it("returns focus to the filter trigger when comparison drops below two islands", async () => {
+  it("returns focus to the visible dock toggle when comparison drops below two islands", async () => {
     const favoriteIds = islands.slice(0, 2).map((island) => island.id);
     window.history.replaceState(
       null,
@@ -470,6 +476,9 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
     const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    const dockToggle = screen.getByRole("button", {
+      name: "收起心仪收藏，当前 2 座",
+    });
     fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
 
     fireEvent.click(
@@ -480,7 +489,10 @@ describe("island picker editorial workbench", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(filterTrigger).toHaveFocus();
+      expect(dockToggle).toHaveAttribute("aria-expanded", "true");
+      expect(dockToggle).toHaveAccessibleName("收起心仪收藏，当前 1 座");
+      expect(dockToggle).toHaveFocus();
+      expect(filterTrigger).not.toHaveFocus();
     });
   });
 

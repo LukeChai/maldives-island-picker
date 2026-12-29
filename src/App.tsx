@@ -181,7 +181,10 @@ export function App() {
     if (compareOpen || !compareAutoCloseFocusRef.current) return;
 
     compareAutoCloseFocusRef.current = false;
-    filterTriggerRef.current?.focus();
+    const dockToggle = document.querySelector<HTMLButtonElement>(
+      ".favorite-dock__toggle",
+    );
+    (dockToggle ?? filterTriggerRef.current)?.focus();
   }, [compareOpen]);
 
   useEffect(() => {
