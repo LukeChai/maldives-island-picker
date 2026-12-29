@@ -4,6 +4,7 @@ import {
   Heart,
   Info,
   ShieldCheck,
+  Star,
   Waves,
   X,
 } from "lucide-react";
@@ -36,17 +37,17 @@ function BudgetLine({
     <div className="dossier-budget-line">
       <span className="dossier-budget-label">{label}</span>
       <strong className="dossier-budget-value">
-        ${range.min.toLocaleString("en-US")} – $
+        ${range.min.toLocaleString("en-US")} - $
         {range.max.toLocaleString("en-US")}
       </strong>
     </div>
   );
 }
 
-function ScoreCard({ label, value }: { label: string; value: number }) {
+function ScoreProgress({ label, value }: { label: string; value: number }) {
   return (
     <div
-      className="dossier-score-card"
+      className="dossier-score-row"
       aria-label={`${label} ${value.toFixed(1)} 分，满分 5 分`}
     >
       <div className="dossier-score-heading">
@@ -57,6 +58,25 @@ function ScoreCard({ label, value }: { label: string; value: number }) {
         <span style={{ width: `${(value / 5) * 100}%` }} />
       </div>
     </div>
+  );
+}
+
+function StarRating({ value }: { value: number }) {
+  return (
+    <span
+      className="dossier-stars"
+      role="img"
+      aria-label={`${value} 星`}
+    >
+      {Array.from({ length: 5 }, (_, index) => (
+        <Star
+          key={index}
+          size={12}
+          fill={index < value ? "currentColor" : "none"}
+          aria-hidden="true"
+        />
+      ))}
+    </span>
   );
 }
 
@@ -82,15 +102,20 @@ export function IslandDetail({
   const tradeoffSummary = result.tradeoffs.length
     ? result.tradeoffs
     : island.tradeoffs;
-  const gradeCards = [
-    { label: "沙滩", value: island.grades.beach },
-    { label: "浮潜", value: island.grades.snorkel },
+  const gradeRows = [
+    { label: "浮潜房礁", value: island.grades.snorkel },
+    { label: "安静私密", value: island.grades.quiet },
+    { label: "蜜月氛围", value: island.grades.honeymoon },
+    { label: "沙滩质量", value: island.grades.beach },
     { label: "泻湖", value: island.grades.lagoon },
-    { label: "安静", value: island.grades.quiet },
-    { label: "亲子", value: island.grades.family },
-    { label: "蜜月", value: island.grades.honeymoon },
-    { label: "设计", value: island.grades.design },
+    { label: "设计质感", value: island.grades.design },
+    { label: "亲子友好", value: island.grades.family },
   ];
+  const favoriteLabel = inFavorites
+    ? "移出心仪收藏"
+    : favoriteDisabled
+      ? "心仪收藏已满，无法加入"
+      : "加入心仪收藏";
 
   return (
     <aside
@@ -110,13 +135,10 @@ export function IslandDetail({
               >
                 {matchLabel}
               </span>
-              <span className="dossier-positioning">
-                {island.starRating} 星
-                <span
-                  className="dossier-positioning-divider"
-                  aria-hidden="true"
-                />
-                {positioningLabels[island.positioning]}
+              <span className="dossier-atoll">
+                {island.atollZh}
+                <span aria-hidden="true"> / </span>
+                <span lang="en">{island.atoll}</span>
               </span>
             </div>
             <h2 className="dossier-title">
@@ -127,92 +149,114 @@ export function IslandDetail({
                 {island.name}
               </span>
             </h2>
-            <p className="dossier-location">
-              <span>{island.atollZh}</span>
-              <span>{island.atoll}</span>
-              <span>{island.region}</span>
-            </p>
+            <div className="dossier-title-meta">
+              <StarRating value={island.starRating} />
+              <span className="dossier-positioning">
+                {positioningLabels[island.positioning]}
+                <span aria-hidden="true"> / </span>
+                {island.region}
+              </span>
+            </div>
           </div>
-          <button
-            type="button"
-            className="dossier-close"
-            onClick={onClose}
-            aria-label="关闭岛屿详情"
-            title="关闭详情"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+
+          <div className="dossier-header-actions">
+            <button
+              type="button"
+              className={`dossier-icon-button dossier-favorite-toggle ${
+                inFavorites ? "is-favorite" : ""
+              }`}
+              onClick={() => onToggleFavorite(island.id)}
+              disabled={favoriteDisabled}
+              aria-label={favoriteLabel}
+              aria-pressed={inFavorites}
+              title={
+                favoriteDisabled
+                  ? "心仪收藏已满，请先移除一座岛"
+                  : inFavorites
+                    ? "移出心仪收藏"
+                    : "加入心仪收藏"
+              }
+            >
+              <Heart
+                size={18}
+                fill={inFavorites ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              className="dossier-icon-button dossier-close"
+              onClick={onClose}
+              aria-label="关闭岛屿详情"
+              title="关闭详情"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="dossier-content">
         <section
-          className="dossier-feature-row"
+          className={`dossier-fit-callout ${
+            result.isMatch ? "is-match" : "is-excluded"
+          }`}
+          aria-label={result.isMatch ? "为什么适合你" : "为什么暂不匹配"}
+        >
+          <div className="dossier-callout-heading">
+            <Info size={15} aria-hidden="true" />
+            <h3>{result.isMatch ? "为什么适合你" : "为什么暂不匹配"}</h3>
+          </div>
+          <p>
+            {calloutReasons.length
+              ? calloutReasons.join("；")
+              : result.isMatch
+                ? island.highlights.join("；")
+                : "当前筛选条件未满足。"}
+          </p>
+        </section>
+
+        <section
+          className="dossier-budget-transfer"
           aria-label="预算与上岛交通"
         >
-          <div className="dossier-feature">
-            <div className="dossier-feature-label">
+          <div className="dossier-metric">
+            <div className="dossier-metric-heading">
               <ShieldCheck size={15} aria-hidden="true" />
-              2 名成人 · 5 天 4 晚
+              <h3>参考预算</h3>
             </div>
+            <p className="dossier-budget-basis">2 名成人、5 天 4 晚</p>
             <div className="dossier-budget-lines">
               <BudgetLine label="淡季参考" range={island.budget.low} />
               <BudgetLine label="旺季参考" range={island.budget.peak} />
             </div>
-            <p className="dossier-feature-note">{island.verifiedAt} 核验</p>
+            <p className="dossier-fine-print">{island.verifiedAt} 核验</p>
           </div>
 
-          <div className="dossier-feature">
-            <div className="dossier-feature-label">
+          <div className="dossier-metric">
+            <div className="dossier-metric-heading">
               <Waves size={15} aria-hidden="true" />
-              上岛交通
+              <h3>上岛交通</h3>
             </div>
-            <strong className="dossier-feature-value">
-              {transferLabels[island.transfer.mode]}
+            <p className="dossier-transfer-value">
+              <strong>{transferLabels[island.transfer.mode]}</strong>
               <span>约 {island.transfer.minutes} 分钟</span>
-            </strong>
-            <p className="dossier-feature-note">{island.transfer.note}</p>
+            </p>
+            <p className="dossier-metric-note">{island.transfer.note}</p>
             <p className="dossier-transfer-fee">
               {transferFeeLabels[island.budget.transferFee]}
             </p>
           </div>
         </section>
 
-        <section
-          className={`dossier-match-callout ${
-            result.isMatch ? "is-match" : "is-excluded"
-          }`}
-          aria-label={result.isMatch ? "匹配原因" : "排除原因"}
-        >
-          <div className="dossier-callout-heading">
-            <Info size={16} aria-hidden="true" />
-            <h3>{result.isMatch ? "匹配依据" : "为什么被排除"}</h3>
-          </div>
-          <ul className="dossier-reason-list">
-            {calloutReasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="dossier-tradeoff" aria-label="主要取舍">
-          <div className="dossier-tradeoff-icon">
-            <Info size={16} aria-hidden="true" />
-          </div>
-          <div>
-            <h3>{result.isMatch ? "需要接受的主要取舍" : "仍需留意的取舍"}</h3>
-            <p>{tradeoffSummary.join("；")}</p>
-          </div>
-        </section>
-
-        <section className="dossier-section">
+        <section className="dossier-section" aria-labelledby="dossier-grades">
           <div className="dossier-section-heading">
-            <h3>真实评分</h3>
+            <h3 id="dossier-grades">真实评分</h3>
             <span>5 分制编辑评分</span>
           </div>
           <div className="dossier-score-grid">
-            {gradeCards.map((grade) => (
-              <ScoreCard
+            {gradeRows.map((grade) => (
+              <ScoreProgress
                 key={grade.label}
                 label={grade.label}
                 value={grade.value}
@@ -221,93 +265,78 @@ export function IslandDetail({
           </div>
         </section>
 
-        <section className="dossier-section">
+        <section className="dossier-section" aria-labelledby="dossier-specs">
           <div className="dossier-section-heading">
-            <h3>房型与儿童</h3>
+            <h3 id="dossier-specs">住宿规格</h3>
           </div>
-          <div className="dossier-tag-list">
-            {island.roomTags.map((room) => (
-              <span key={room}>{roomLabels[room]}</span>
-            ))}
-          </div>
-          <div className="dossier-stay-grid">
-            <div className="dossier-stay-card">
-              <span>代表房型</span>
-              <strong>{island.signatureRoom}</strong>
+          <dl className="dossier-spec-list">
+            <div>
+              <dt>代表房型</dt>
+              <dd>{island.signatureRoom}</dd>
             </div>
-            <div className="dossier-stay-card">
-              <span>儿童入住</span>
-              <strong>
+            <div>
+              <dt>可选餐制</dt>
+              <dd>
+                {island.mealPlans
+                  .map((meal) => mealLabels[meal])
+                  .join(" / ")}
+              </dd>
+            </div>
+            <div>
+              <dt>房型标签</dt>
+              <dd>
+                {island.roomTags
+                  .map((room) => roomLabels[room])
+                  .join(" / ")}
+              </dd>
+            </div>
+            <div>
+              <dt>房礁条件</dt>
+              <dd>{island.houseReef ? "明确房礁" : "非明确房礁"}</dd>
+            </div>
+            <div>
+              <dt>儿童入住</dt>
+              <dd>
                 {island.kidsPolicy === "adults-only"
                   ? "仅限成人"
                   : "接受儿童"}
-              </strong>
+              </dd>
             </div>
-          </div>
-          <p className="dossier-meal-row">
-            <span>可选餐制</span>
-            <strong>
-              {island.mealPlans.map((meal) => mealLabels[meal]).join(" / ")}
-            </strong>
-          </p>
+          </dl>
         </section>
 
-        <section className="dossier-section dossier-fit-section">
+        <section
+          className="dossier-section dossier-fit-section"
+          aria-labelledby="dossier-fit"
+        >
           <div className="dossier-section-heading">
-            <h3>适合与不适合</h3>
+            <h3 id="dossier-fit">适合与取舍</h3>
           </div>
-          <div className="dossier-fit-grid">
-            <div>
-              <h4 className="dossier-mini-label">
-                <Check size={14} aria-hidden="true" />
+          <div className="dossier-fit-list">
+            <div className="dossier-fit-row is-fit">
+              <span className="dossier-fit-pill">
+                <Check size={13} aria-hidden="true" />
                 适合
-              </h4>
-              <ul className="dossier-fit-list">
-                {island.bestFor.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              </span>
+              <p>{island.bestFor.join("；")}</p>
             </div>
-            <div>
-              <h4 className="dossier-mini-label">可能不适合</h4>
-              <ul className="dossier-fit-list">
-                {island.notFor.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+            <div className="dossier-fit-row">
+              <span className="dossier-fit-pill">取舍</span>
+              <p>{tradeoffSummary.join("；")}</p>
+            </div>
+            <div className="dossier-fit-row is-not-fit">
+              <span className="dossier-fit-pill">可能不适合</span>
+              <p>{island.notFor.join("；")}</p>
             </div>
           </div>
         </section>
       </div>
 
-      <footer className="dossier-actions" aria-label="岛屿详情操作">
-        <button
-          type="button"
-          className={`dossier-favorite-button ${
-            inFavorites ? "is-favorite" : ""
-          }`}
-          onClick={() => onToggleFavorite(island.id)}
-          disabled={favoriteDisabled}
-          aria-pressed={inFavorites}
-          title={
-            favoriteDisabled
-              ? "心仪收藏已满，请先移除一座岛"
-              : inFavorites
-                ? "移出心仪收藏"
-                : "加入心仪收藏"
-          }
-        >
-          <Heart
-            size={17}
-            fill={inFavorites ? "currentColor" : "none"}
-            aria-hidden="true"
-          />
-          {inFavorites
-            ? "移出心仪收藏"
-            : favoriteDisabled
-              ? "心仪收藏已满 (5/5)"
-              : "加入心仪收藏"}
-        </button>
+      <footer className="dossier-footer" aria-label="岛屿详情操作">
+        <p>
+          <span>信息核验</span>
+          <strong>{island.verifiedAt}</strong>
+        </p>
         <a
           className="dossier-link-button"
           href={island.officialUrl}
