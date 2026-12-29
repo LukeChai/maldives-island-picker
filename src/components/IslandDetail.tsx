@@ -1,13 +1,16 @@
 import {
   Check,
+  ChevronDown,
   ExternalLink,
   Heart,
   Info,
+  MapPin,
   ShieldCheck,
   Star,
   Waves,
   X,
 } from "lucide-react";
+import { useState } from "react";
 import {
   type Island,
   type MatchResult,
@@ -24,6 +27,7 @@ interface IslandDetailProps {
   favoritesFull: boolean;
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
+  onShowOnMap: () => void;
 }
 
 function BudgetLine({
@@ -44,10 +48,20 @@ function BudgetLine({
   );
 }
 
-function ScoreProgress({ label, value }: { label: string; value: number }) {
+function ScoreProgress({
+  label,
+  value,
+  isExtra,
+}: {
+  label: string;
+  value: number;
+  isExtra: boolean;
+}) {
   return (
     <div
-      className="dossier-score-row"
+      className={`dossier-score-row ${
+        value >= 4.5 ? "is-strong" : ""
+      } ${isExtra ? "is-extra" : ""}`}
       aria-label={`${label} ${value.toFixed(1)} 分，满分 5 分`}
     >
       <div className="dossier-score-heading">
@@ -86,7 +100,9 @@ export function IslandDetail({
   favoritesFull,
   onToggleFavorite,
   onClose,
+  onShowOnMap,
 }: IslandDetailProps) {
+  const [scoresExpanded, setScoresExpanded] = useState(false);
   const island: Island = result.island;
   const favoriteDisabled = favoritesFull && !inFavorites;
   const matchLabel = result.isMatch
@@ -103,10 +119,10 @@ export function IslandDetail({
     ? result.tradeoffs
     : island.tradeoffs;
   const gradeRows = [
-    { label: "浮潜房礁", value: island.grades.snorkel },
-    { label: "安静私密", value: island.grades.quiet },
+    { label: "浮潜", value: island.grades.snorkel },
+    { label: "沙滩", value: island.grades.beach },
+    { label: "静谧", value: island.grades.quiet },
     { label: "蜜月氛围", value: island.grades.honeymoon },
-    { label: "沙滩质量", value: island.grades.beach },
     { label: "泻湖", value: island.grades.lagoon },
     { label: "设计质感", value: island.grades.design },
     { label: "亲子友好", value: island.grades.family },
@@ -254,15 +270,31 @@ export function IslandDetail({
             <h3 id="dossier-grades">真实评分</h3>
             <span>5 分制编辑评分</span>
           </div>
-          <div className="dossier-score-grid">
-            {gradeRows.map((grade) => (
+          <div
+            id="dossier-score-grid"
+            className={`dossier-score-grid ${
+              scoresExpanded ? "is-expanded" : ""
+            }`}
+          >
+            {gradeRows.map((grade, index) => (
               <ScoreProgress
                 key={grade.label}
                 label={grade.label}
                 value={grade.value}
+                isExtra={index >= 3}
               />
             ))}
           </div>
+          <button
+            type="button"
+            className="dossier-score-toggle"
+            onClick={() => setScoresExpanded((expanded) => !expanded)}
+            aria-expanded={scoresExpanded}
+            aria-controls="dossier-score-grid"
+          >
+            {scoresExpanded ? "收起其余评分" : "展开其余 4 项评分"}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
         </section>
 
         <section className="dossier-section" aria-labelledby="dossier-specs">
@@ -333,19 +365,30 @@ export function IslandDetail({
       </div>
 
       <footer className="dossier-footer" aria-label="岛屿详情操作">
-        <p>
+        <p className="dossier-footer-meta">
           <span>信息核验</span>
           <strong>{island.verifiedAt}</strong>
         </p>
-        <a
-          className="dossier-link-button"
-          href={island.officialUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          官网核价
-          <ExternalLink size={15} aria-hidden="true" />
-        </a>
+        <div className="dossier-footer-actions">
+          <button
+            type="button"
+            className="dossier-map-button"
+            onClick={onShowOnMap}
+          >
+            <MapPin size={16} aria-hidden="true" />
+            查看海图位置
+          </button>
+          <a
+            className="dossier-link-button"
+            href={island.officialUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`在官网查看${island.nameZh}（新标签页）`}
+          >
+            官网
+            <ExternalLink size={15} aria-hidden="true" />
+          </a>
+        </div>
       </footer>
     </aside>
   );

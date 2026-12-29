@@ -296,6 +296,11 @@ export function App() {
     setRightRail("list");
   };
 
+  const showSelectedOnMap = () => {
+    setMobileView("map");
+    setRightRail("list");
+  };
+
   const clearFavorites = () => {
     setFavorites([]);
     if (!compareOpen) return;
@@ -540,6 +545,7 @@ export function App() {
                     favoritesFull={favorites.length >= 5}
                     onToggleFavorite={toggleFavorite}
                     onClose={closeDetail}
+                    onShowOnMap={showSelectedOnMap}
                   />
                 </section>
               )}
