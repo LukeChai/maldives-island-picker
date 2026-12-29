@@ -287,6 +287,52 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a selected map island without inventing a match score", () => {
+    const { container } = render(<App />);
+    const pin = container.querySelector<SVGGElement>(".map-island-pin");
+
+    expect(pin).not.toBeNull();
+    fireEvent.click(pin!);
+
+    const selectedCard = container.querySelector(".map-selection-overlay");
+    expect(selectedCard).toHaveTextContent("符合筛选");
+    expect(selectedCard).not.toHaveTextContent(/% 匹配/);
+  });
+
+  it("toggles a favorite from the selected map card without changing the selection", () => {
+    const { container } = render(<App />);
+    const pin = container.querySelector<SVGGElement>(".map-island-pin");
+    const islandId = pin?.getAttribute("data-island-id");
+
+    expect(islandId).toBeTruthy();
+    fireEvent.click(pin!);
+
+    const selectedName = container
+      .querySelector(".map-selection-title strong")
+      ?.textContent?.trim();
+    const favoriteButton = container.querySelector<HTMLButtonElement>(
+      ".map-selection-favorite",
+    );
+
+    expect(favoriteButton).not.toBeNull();
+    fireEvent.click(favoriteButton!);
+
+    expect(favoriteButton).toHaveAttribute("aria-pressed", "true");
+    expect(
+      container.querySelector(`.map-island-pin.is-selected`),
+    ).toHaveAttribute("data-island-id", islandId);
+    expect(
+      container.querySelector(".map-selection-title strong"),
+    ).toHaveTextContent(selectedName ?? "");
+    const selectedCard = container.querySelector(".map-selection-overlay");
+    expect(selectedCard).not.toBeNull();
+    expect(
+      within(selectedCard as HTMLElement).getByRole("button", {
+        name: /^取消收藏/,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("closes the filter drawer with Escape and returns focus to its trigger", () => {
     const { container } = render(<App />);
     const trigger = screen.getByRole("button", { name: "打开筛选" });
@@ -469,8 +515,8 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
 
-    expect(screen.getByText("0/5")).toBeInTheDocument();
-    expect(document.querySelectorAll(".tray-item")).toHaveLength(0);
+    expect(screen.getByText("0 / 5")).toBeInTheDocument();
+    expect(document.querySelectorAll(".favorite-dock__item")).toHaveLength(0);
   });
 
   it("deduplicates and caps restored v2 favorites while dropping unknown ids", () => {
@@ -487,11 +533,20 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
 
-    const favoritesTray =
-      screen.getByText("心仪收藏").closest<HTMLElement>(".compare-tray");
-    expect(favoritesTray).not.toBeNull();
-    expect(within(favoritesTray!).getByText("5/5")).toBeInTheDocument();
-    expect(document.querySelectorAll(".tray-item")).toHaveLength(5);
+    const favoritesDock =
+      screen.getByText("心仪收藏").closest<HTMLElement>(".favorite-dock");
+    expect(favoritesDock).not.toBeNull();
+    expect(within(favoritesDock!).getByText("5 / 5")).toBeInTheDocument();
+    expect(
+      within(favoritesDock!).getAllByRole("button", {
+        name: /^从收藏移除/,
+      }),
+    ).toHaveLength(5);
+    expect(
+      within(favoritesDock!)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(islands.slice(0, 5).map((island) => island.nameZh));
   });
 
   it("writes favorites to the URL and the v2 storage key", async () => {

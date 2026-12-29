@@ -157,6 +157,9 @@
 
 .favorite-dock__shell {
   width: min(640px, 100%);
+  max-height: calc(
+    100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -177,6 +180,16 @@
 
 .favorite-dock__panel {
   min-width: 0;
+  min-height: 0;
+  max-height: min(
+    68dvh,
+    calc(
+      100dvh - 94px - env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+    )
+  );
+  display: flex;
+  flex-direction: column;
   padding: 14px;
   overflow: hidden;
   border-radius: var(--radius-panel);
@@ -187,6 +200,7 @@
 }
 
 .favorite-dock__panel-heading {
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -263,7 +277,8 @@
 
 .favorite-dock__items {
   min-width: 0;
-  max-height: 164px;
+  min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -318,6 +333,7 @@
 
 .favorite-dock__footer {
   min-width: 0;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;

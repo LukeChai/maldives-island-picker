@@ -110,6 +110,12 @@
   display: none;
 }
 
+/* Keep the covered filter launcher out of the focus order while the dock is open. */
+.app-shell:has(.favorite-dock[data-expanded="true"]) .filter-dock {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Tablet and small laptop: map + dynamic right rail, filters in a drawer. */
 @media (max-width: 1199px) and (min-width: 821px) {
   .app-shell main.workspace {

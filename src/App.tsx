@@ -16,6 +16,7 @@ import {
 } from "react";
 import { CompareTray } from "./components/CompareTray";
 import { EmptyRecovery } from "./components/EmptyRecovery";
+import { FavoritesDock } from "./components/FavoritesDock";
 import { FilterPanel } from "./components/FilterPanel";
 import { IslandBrowser } from "./components/IslandBrowser";
 import { IslandDetail } from "./components/IslandDetail";
@@ -292,6 +293,14 @@ export function App() {
     setRightRail("list");
   };
 
+  const clearFavorites = () => {
+    setFavorites([]);
+    if (!compareOpen) return;
+
+    compareAutoCloseFocusRef.current = true;
+    setCompareOpen(false);
+  };
+
   const openCompare = () => {
     if (favorites.length < 2) return;
     compareReturnFocusRef.current =
@@ -462,6 +471,7 @@ export function App() {
               onRemoveFilter={removeMapFilter}
               onSelect={selectIsland}
               onOpenCompare={openCompare}
+              onToggleFavorite={toggleFavorite}
             />
           </div>
 
@@ -553,21 +563,29 @@ export function App() {
       </main>
 
       <div className="favorites-dock-seam" data-region="favorites-dock">
-        <CompareTray
-          islands={favoriteIslands}
-          matchScores={matchScores}
-          open={compareOpen}
-          onOpen={openCompare}
-          onClose={closeCompare}
+        <FavoritesDock
+          favoriteIslands={favoriteIslands}
           onRemove={(id) => {
             setFavorites((current) => current.filter((item) => item !== id));
           }}
-          onClear={() => {
-            setFavorites([]);
-            compareAutoCloseFocusRef.current = true;
-            setCompareOpen(false);
-          }}
+          onClear={clearFavorites}
+          onOpenCompare={openCompare}
         />
+        {compareOpen && (
+          <CompareTray
+            islands={favoriteIslands}
+            matchScores={matchScores}
+            open
+            onOpen={openCompare}
+            onClose={closeCompare}
+            onRemove={(id) => {
+              setFavorites((current) =>
+                current.filter((item) => item !== id),
+              );
+            }}
+            onClear={clearFavorites}
+          />
+        )}
       </div>
     </div>
   );
