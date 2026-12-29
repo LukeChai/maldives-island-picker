@@ -177,6 +177,27 @@
     min-height: 0;
   }
 
+  .app-shell .filter-dock {
+    position: fixed;
+    z-index: 65;
+    right: 0;
+    bottom: calc(var(--tray-height) + 12px);
+    left: 50%;
+    width: max-content;
+    transform: translateX(-50%);
+  }
+
+  .app-shell .right-rail > .results-region,
+  .app-shell .right-rail > .detail-region {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+  }
+
+  .app-shell .right-rail.is-detail > .results-region {
+    display: none;
+  }
+
   .app-shell .mobile-drawer-heading {
     min-height: 46px;
     flex: 0 0 46px;
@@ -329,6 +350,23 @@
     min-height: 0;
   }
 
+  .app-shell .filter-dock {
+    position: fixed;
+    z-index: 65;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--tray-height) + 8px);
+    left: max(12px, env(safe-area-inset-left));
+    width: auto;
+    display: flex;
+    justify-content: center;
+    transform: none;
+  }
+
+  .app-shell .filter-dock-trigger {
+    min-height: 42px;
+    padding: 0 12px 0 14px;
+  }
+
   .app-shell .mobile-drawer-heading {
     display: flex;
     align-items: center;
@@ -428,6 +466,10 @@
     height: 100%;
   }
 
+  .app-shell .mobile-browser-pane .browser-list {
+    padding-bottom: calc(var(--tray-height) + 70px);
+  }
+
   .app-shell .map-panel .map-stage {
     height: auto;
   }
@@ -460,13 +502,23 @@
     box-shadow: 0 -22px 64px rgba(0, 5, 12, 0.58);
   }
 
+  .app-shell .right-rail.is-detail > .results-region {
+    display: none;
+  }
+
+  .app-shell .right-rail.is-detail > .detail-region {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+  }
+
   .app-shell .right-rail.is-detail .right-rail-toolbar {
     min-height: 30px;
     flex-basis: 30px;
     padding: 0 10px;
   }
 
-  .app-shell .right-rail.is-detail > .dossier-panel {
+  .app-shell .right-rail.is-detail .detail-region > .dossier-panel {
     min-height: 0;
     flex: 1 1 auto;
     overscroll-behavior: contain;
@@ -534,6 +586,10 @@
 
   .app-shell .compare-button {
     padding: 0 10px;
+  }
+
+  .app-shell .filter-dock-trigger small {
+    display: none;
   }
 }
 

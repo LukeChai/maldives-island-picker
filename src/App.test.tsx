@@ -234,9 +234,11 @@ describe("island picker editorial workbench", () => {
     });
   });
 
-  it("switches the right rail from the ranked list to a detail dossier", () => {
+  it("keeps ranked results visible beside the detail dossier", () => {
     const { container } = render(<App />);
-    const firstRow = container.querySelector(".browser-row");
+    const resultsRegion = container.querySelector('[data-region="results"]');
+    const firstRow = resultsRegion?.querySelector(".browser-row");
+    expect(resultsRegion).not.toBeNull();
     expect(firstRow).not.toBeNull();
 
     fireEvent.click(
@@ -248,7 +250,12 @@ describe("island picker editorial workbench", () => {
     expect(
       screen.getByRole("button", { name: "关闭岛屿详情" }),
     ).toBeInTheDocument();
-    expect(container.querySelector(".island-browser")).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="detail"] .dossier-panel'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="results"] .island-browser'),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "关闭岛屿详情" }));
 
@@ -256,6 +263,9 @@ describe("island picker editorial workbench", () => {
       screen.getByRole("heading", { name: "为你排序的候选岛" }),
     ).toBeInTheDocument();
     expect(container.querySelector(".dossier-panel")).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="results"] .island-browser'),
+    ).toBeInTheDocument();
   });
 
   it("toggles a favorite from the browser without opening the dossier", () => {

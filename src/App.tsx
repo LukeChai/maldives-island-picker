@@ -321,7 +321,7 @@ export function App() {
       onClickCapture={rememberInteractionOrigin}
       onKeyDownCapture={rememberKeyboardOrigin}
     >
-      <header className="app-header">
+      <header className="app-header" data-region="header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
             <Waves size={20} />
@@ -343,19 +343,6 @@ export function App() {
         </span>
 
         <div className="header-actions">
-          <button
-            ref={filterTriggerRef}
-            type="button"
-            className="header-action"
-            onClick={openFilters}
-            aria-label="打开筛选"
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>
-              筛选
-              {activeFilterCount ? ` (${activeFilterCount})` : ""}
-            </span>
-          </button>
           <button
             type="button"
             className="header-action header-action-favorites"
@@ -422,8 +409,12 @@ export function App() {
           />
         )}
 
-        <section className="center-column" aria-label="地图与岛屿列表">
-          <div className="mobile-view-bar">
+        <section
+          className="center-column map-workbench"
+          data-region="map"
+          aria-label="地图与岛屿列表"
+        >
+          <div className="mobile-view-bar" data-region="mobile-chrome">
             <div
               className="mobile-view-switch"
               role="tablist"
@@ -500,24 +491,53 @@ export function App() {
           )}
         </section>
 
+        <div className="filter-dock" data-region="filter-dock">
+          <button
+            ref={filterTriggerRef}
+            type="button"
+            className="filter-dock-trigger"
+            onClick={openFilters}
+            aria-label="打开筛选"
+          >
+            <SlidersHorizontal size={17} aria-hidden="true" />
+            <span>筛选条件</span>
+            <strong>{activeFilterCount || "全部"}</strong>
+            <small>{resultCount} 座候选</small>
+          </button>
+        </div>
+
         <aside
           className={`right-rail is-${rightRail}`}
           aria-live="polite"
         >
           {rightRail !== "closed" && (
             <>
-              <div className="right-rail-toolbar">
-                <span>{rightRail === "detail" ? "岛屿档案" : "候选列表"}</span>
-              </div>
-              {rightRail === "detail" && selectedResult ? (
-                <IslandDetail
-                  result={selectedResult}
-                  inFavorites={favorites.includes(selectedResult.island.id)}
-                  favoritesFull={favorites.length >= 5}
-                  onToggleFavorite={toggleFavorite}
-                  onClose={closeDetail}
-                />
-              ) : (
+              {rightRail === "detail" && selectedResult && (
+                <section
+                  className="detail-region"
+                  data-region="detail"
+                  aria-label="岛屿详情"
+                >
+                  <div className="right-rail-toolbar">
+                    <span>岛屿档案</span>
+                  </div>
+                  <IslandDetail
+                    result={selectedResult}
+                    inFavorites={favorites.includes(selectedResult.island.id)}
+                    favoritesFull={favorites.length >= 5}
+                    onToggleFavorite={toggleFavorite}
+                    onClose={closeDetail}
+                  />
+                </section>
+              )}
+              <section
+                className="results-region"
+                data-region="results"
+                aria-label="候选结果"
+              >
+                <div className="right-rail-toolbar">
+                  <span>候选列表</span>
+                </div>
                 <IslandBrowser
                   results={results}
                   selectedId={selectedId}
@@ -526,27 +546,29 @@ export function App() {
                   onToggleFavorite={toggleFavorite}
                   favoritesFull={favorites.length >= 5}
                 />
-              )}
+              </section>
             </>
           )}
         </aside>
       </main>
 
-      <CompareTray
-        islands={favoriteIslands}
-        matchScores={matchScores}
-        open={compareOpen}
-        onOpen={openCompare}
-        onClose={closeCompare}
-        onRemove={(id) => {
-          setFavorites((current) => current.filter((item) => item !== id));
-        }}
-        onClear={() => {
-          setFavorites([]);
-          compareAutoCloseFocusRef.current = true;
-          setCompareOpen(false);
-        }}
-      />
+      <div className="favorites-dock-seam" data-region="favorites-dock">
+        <CompareTray
+          islands={favoriteIslands}
+          matchScores={matchScores}
+          open={compareOpen}
+          onOpen={openCompare}
+          onClose={closeCompare}
+          onRemove={(id) => {
+            setFavorites((current) => current.filter((item) => item !== id));
+          }}
+          onClear={() => {
+            setFavorites([]);
+            compareAutoCloseFocusRef.current = true;
+            setCompareOpen(false);
+          }}
+        />
+      </div>
     </div>
   );
 }
