@@ -598,17 +598,6 @@
     font-size: 10px;
   }
 
-  .app-shell .compare-heading {
-    padding:
-      max(15px, env(safe-area-inset-top))
-      max(14px, env(safe-area-inset-right))
-      12px
-      max(14px, env(safe-area-inset-left));
-  }
-
-  .app-shell .compare-scroll {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
 }
 
 @media (max-width: 520px) {
