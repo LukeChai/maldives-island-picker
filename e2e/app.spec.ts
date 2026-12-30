@@ -510,7 +510,7 @@ test("filters, favorites, compares, and restores from a shared state", async ({
 test("keeps the map and filter drawer usable at tablet width", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 768, height: 900 });
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/");
 
   await page.getByRole("button", { name: "打开筛选" }).click();
@@ -728,10 +728,51 @@ test("lays out mobile comparison as vertical cards and restores focus", async ({
   await expect(reopenedDialog).toBeVisible();
 });
 
+test("traps keyboard focus inside the compare dialog", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?prefs=snorkel&favorites=bandos,villa-nautica");
+  const compareTrigger = page.getByRole("button", { name: "并排比较" });
+  await compareTrigger.click();
+
+  const dialog = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
+  await expect(dialog).toBeVisible();
+  const closeButton = dialog.getByRole("button", {
+    name: "关闭并排对比弹窗",
+  });
+  const clearButton = dialog.getByRole("button", { name: "清空收藏" });
+  await expect(closeButton).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  await expect(clearButton).toBeFocused();
+
+  await page.keyboard.press("Tab");
+  await expect(closeButton).toBeFocused();
+
+  const focusInsideDialog = () =>
+    dialog.evaluate((element) => element.contains(document.activeElement));
+  const focusableCount = await dialog
+    .locator(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    .count();
+  expect(focusableCount).toBeGreaterThan(1);
+
+  for (let step = 0; step < focusableCount + 1; step += 1) {
+    await page.keyboard.press("Tab");
+    expect(await focusInsideDialog()).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(compareTrigger).toBeFocused();
+});
+
 test("allows long island names to wrap without overflow at 320px", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(
     "/?favorites=standard-huruvalhi,oblu-xperience-ailafushi,conrad-rangali",
   );
