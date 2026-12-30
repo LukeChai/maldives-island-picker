@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -190,6 +191,7 @@ export function CompareTray({
 }: CompareTrayProps) {
   const [isMobile, setIsMobile] = useState(isMobileCompareViewport);
   const [differenceOnly, setDifferenceOnly] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const hasMatchScores = islands.some(
     (island) => typeof matchScores?.[island.id] === "number",
   );
@@ -224,6 +226,10 @@ export function CompareTray({
     mediaQuery.addEventListener("change", updateMobileState);
     return () => mediaQuery.removeEventListener("change", updateMobileState);
   }, []);
+
+  useEffect(() => {
+    if (open) closeButtonRef.current?.focus();
+  }, [open]);
 
   if (!islands.length) {
     return (
@@ -306,6 +312,7 @@ export function CompareTray({
             className="compare-backdrop"
             onClick={onClose}
             aria-label="返回海图继续选岛"
+            tabIndex={-1}
           />
 
           <section
@@ -336,6 +343,7 @@ export function CompareTray({
               <button
                 type="button"
                 className="compare-close"
+                ref={closeButtonRef}
                 onClick={onClose}
                 aria-label="关闭并排对比弹窗"
                 title="关闭比较"

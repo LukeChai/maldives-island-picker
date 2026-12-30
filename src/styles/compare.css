@@ -625,9 +625,11 @@
   .compare-mobile-candidate-copy strong,
   .compare-mobile-candidate-copy span {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .compare-mobile-candidate-copy strong {

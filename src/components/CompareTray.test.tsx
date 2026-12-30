@@ -53,6 +53,64 @@ function createMobileIslands(): Island[] {
   return [first, second, third];
 }
 
+function createFiveMobileIslands(): Island[] {
+  const candidates = [
+    {
+      id: "candidate-one",
+      name: "Bandos Maldives Family Lagoon Resort and Spa",
+      nameZh: "班度士马尔代夫家庭泻湖度假村与水疗中心",
+      budget: { min: 4800, max: 7600 },
+      minutes: 15,
+    },
+    {
+      id: "candidate-two",
+      name:
+        "An Exceptionally Long Maldives Resort Name For Narrow Mobile Viewports",
+      nameZh:
+        "一座名称特别特别长并需要在狭窄移动端视口内自然换行的马尔代夫度假岛",
+      budget: { min: 15200, max: 28200 },
+      minutes: 20,
+    },
+    {
+      id: "candidate-three",
+      name:
+        "Ocean Horizon All Inclusive Maldives Family Beach Villas and Water Suites",
+      nameZh:
+        "海洋地平线马尔代夫一价全包家庭沙滩别墅与水上套房度假酒店",
+      budget: { min: 18600, max: 31900 },
+      minutes: 25,
+    },
+    {
+      id: "candidate-four",
+      name:
+        "Southern Atoll Private Island Overwater Collection and Wellness Retreat",
+      nameZh:
+        "南部环礁私人岛屿水上别墅精选与康养度假静修中心",
+      budget: { min: 21400, max: 35700 },
+      minutes: 30,
+    },
+    {
+      id: "candidate-five",
+      name:
+        "Coral Passage Luxury Seaplane Escape Maldives Signature Suites",
+      nameZh:
+        "珊瑚航道奢华水上飞机度假马尔代夫标志性套房酒店",
+      budget: { min: 24800, max: 39800 },
+      minutes: 35,
+    },
+  ];
+
+  return candidates.map((candidate) => {
+    const island = structuredClone(islands[0]);
+    island.id = candidate.id;
+    island.name = candidate.name;
+    island.nameZh = candidate.nameZh;
+    island.budget.peak = candidate.budget;
+    island.transfer.minutes = candidate.minutes;
+    return island;
+  });
+}
+
 function renderMobileCompare(
   mobileIslands = createMobileIslands(),
   matchScores?: Record<string, number | null>,
@@ -100,6 +158,84 @@ describe("CompareTray mobile dimension cards", () => {
     expect(within(budgetCard).getByText("$5,200–$8,200")).toBeVisible();
     expect(within(budgetCard).getByText("$6,000–$9,300")).toBeVisible();
     expect(screen.getAllByText("三岛一致")).toHaveLength(4);
+  });
+
+  it("renders five long-name candidates and derives five-island counts", () => {
+    const mobileIslands = createFiveMobileIslands();
+    renderMobileCompare(mobileIslands);
+    const dialog = screen.getByRole("dialog");
+    const summary = screen.getByRole("region", {
+      name: "候选岛屿摘要",
+    });
+
+    expect(within(dialog).getByText("5 / 5")).toBeInTheDocument();
+    expect(within(summary).getAllByRole("listitem")).toHaveLength(5);
+    for (const island of mobileIslands) {
+      expect(within(summary).getByText(island.nameZh)).toBeInTheDocument();
+      expect(within(summary).getByText(island.name)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText("5 座岛屿 · 7 项维度 · 5 项一致 · 2 项不同"),
+    ).toBeInTheDocument();
+
+    const cards = screen.getAllByRole("article");
+    expect(cards).toHaveLength(7);
+    for (const card of cards) {
+      expect(
+        card.querySelectorAll(".compare-mobile-candidate-row"),
+      ).toHaveLength(5);
+    }
+
+    const budgetCard = screen.getByRole("article", {
+      name: "旺季参考预算",
+    });
+    for (const budget of [
+      "$4,800–$7,600",
+      "$15,200–$28,200",
+      "$18,600–$31,900",
+      "$21,400–$35,700",
+      "$24,800–$39,800",
+    ]) {
+      expect(within(budgetCard).getByText(budget)).toBeVisible();
+    }
+    expect(screen.getAllByText("五岛一致")).toHaveLength(5);
+
+    fireEvent.click(screen.getByRole("switch", { name: "仅看差异" }));
+
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(
+      screen.getByText("仅看 2 项差异（已隐藏 5 项一致）"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the backdrop out of tab order and focuses close on open", () => {
+    setMobileViewport();
+    const props = {
+      islands: createMobileIslands(),
+      open: false,
+      onOpen: vi.fn(),
+      onClose: vi.fn(),
+      onRemove: vi.fn(),
+      onClear: vi.fn(),
+    };
+    const { rerender } = render(<CompareTray {...props} />);
+
+    rerender(<CompareTray {...props} open />);
+
+    const dialog = screen.getByRole("dialog");
+    const backdrop = document.querySelector<HTMLButtonElement>(
+      ".compare-backdrop",
+    );
+    const closeButton = within(dialog).getByRole("button", {
+      name: "关闭并排对比弹窗",
+    });
+
+    expect(backdrop).not.toBeNull();
+    expect(backdrop).toHaveAttribute("tabindex", "-1");
+    expect(closeButton).toHaveFocus();
+
+    fireEvent.click(backdrop as HTMLButtonElement);
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
   it("hides only identical cards when difference-only mode is enabled", () => {
