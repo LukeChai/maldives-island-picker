@@ -14,6 +14,7 @@ import {
   transferFeeLabels,
   transferLabels,
 } from "../data/types";
+import { trapTabKey } from "./focusTrap";
 
 interface CompareTrayProps {
   islands: Island[];
@@ -42,15 +43,6 @@ interface MobileDimensionDefinition {
 }
 
 const mobileCompareQuery = "(max-width: 820px)";
-
-const focusableSelector = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
 
 const formatBudgetRange = (range: BudgetRange) =>
   `$${range.min.toLocaleString("en-US")}–$${range.max.toLocaleString("en-US")}`;
@@ -245,29 +237,9 @@ export function CompareTray({
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
       const sheet = sheetRef.current;
       if (!sheet) return;
-
-      const focusables = Array.from(
-        sheet.querySelectorAll<HTMLElement>(focusableSelector),
-      ).filter((element) => element.getClientRects().length > 0);
-      if (!focusables.length) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement;
-      const outsideSheet = !sheet.contains(active);
-
-      if (event.shiftKey) {
-        if (outsideSheet || active === first) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else if (outsideSheet || active === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      trapTabKey(event, sheet);
     };
 
     document.addEventListener("keydown", handleKeyDown);

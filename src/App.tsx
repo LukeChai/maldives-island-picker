@@ -18,6 +18,7 @@ import { CompareTray } from "./components/CompareTray";
 import { EmptyRecovery } from "./components/EmptyRecovery";
 import { FavoritesDock } from "./components/FavoritesDock";
 import { FilterPanel } from "./components/FilterPanel";
+import { trapTabKey } from "./components/focusTrap";
 import { IslandBrowser } from "./components/IslandBrowser";
 import { IslandDetail } from "./components/IslandDetail";
 import { MapPanel } from "./components/MapPanel";
@@ -44,8 +45,18 @@ const validIslandIds = new Set(islands.map((island) => island.id));
 type RightRail = "list" | "detail" | "closed";
 type MobileView = "map" | "list";
 
-function shouldStartWithRailClosed() {
+const mobileLayoutQuery = "(max-width: 820px)";
+
+function isMobileLayoutViewport() {
+  if (typeof window === "undefined") return false;
+  if (typeof window.matchMedia === "function") {
+    return window.matchMedia(mobileLayoutQuery).matches;
+  }
   return window.innerWidth <= 820;
+}
+
+function shouldStartWithRailClosed() {
+  return isMobileLayoutViewport();
 }
 
 function sanitizeFavorites(value: unknown): string[] {
@@ -116,10 +127,15 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [isMobileLayout, setIsMobileLayout] = useState(
+    isMobileLayoutViewport,
+  );
   const interactionOriginRef = useRef<HTMLElement | SVGElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
+  const filterDrawerRef = useRef<HTMLDivElement>(null);
   const compareReturnFocusRef = useRef<HTMLElement | null>(null);
   const compareAutoCloseFocusRef = useRef(false);
+  const detailRegionRef = useRef<HTMLElement>(null);
   const detailReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const detailReturnFocusLabelRef = useRef<string | null>(null);
   const pendingMapFocusIdRef = useRef<string | null>(null);
@@ -170,6 +186,65 @@ export function App() {
     );
     return () => document.body.classList.remove("modal-open");
   }, [compareOpen, filtersOpen, rightRail]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+
+    const mediaQuery = window.matchMedia(mobileLayoutQuery);
+    const updateLayout = () => setIsMobileLayout(mediaQuery.matches);
+
+    updateLayout();
+    mediaQuery.addEventListener("change", updateLayout);
+    return () => mediaQuery.removeEventListener("change", updateLayout);
+  }, []);
+
+  useEffect(() => {
+    if (!filtersOpen || !isMobileLayout) return;
+
+    const drawer = filterDrawerRef.current;
+    if (!drawer) return;
+    const closeButton = drawer.querySelector<HTMLButtonElement>(
+      ".mobile-drawer-heading button",
+    );
+    const frame = requestAnimationFrame(() => {
+      (closeButton ?? drawer).focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [filtersOpen, isMobileLayout]);
+
+  useEffect(() => {
+    if (!filtersOpen || !isMobileLayout) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const drawer = filterDrawerRef.current;
+      if (drawer) trapTabKey(event, drawer);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [filtersOpen, isMobileLayout]);
+
+  useEffect(() => {
+    if (rightRail !== "detail" || !isMobileLayout) return;
+
+    const region = detailRegionRef.current;
+    if (!region) return;
+    const closeButton =
+      region.querySelector<HTMLButtonElement>(".dossier-close");
+    (closeButton ?? region).focus();
+  }, [rightRail, isMobileLayout]);
+
+  useEffect(() => {
+    if (rightRail !== "detail" || !isMobileLayout) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const region = detailRegionRef.current;
+      if (region) trapTabKey(event, region);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [rightRail, isMobileLayout]);
 
   useEffect(() => {
     if (favorites.length >= 2 || !compareOpen) return;
@@ -412,9 +487,18 @@ export function App() {
       </header>
 
       <main className="workspace">
-        <div className={`filter-drawer ${filtersOpen ? "open" : ""}`}>
+        <div
+          className={`filter-drawer ${filtersOpen ? "open" : ""}`}
+          ref={filterDrawerRef}
+          role={filtersOpen && isMobileLayout ? "dialog" : undefined}
+          aria-modal={filtersOpen && isMobileLayout ? true : undefined}
+          aria-labelledby={
+            filtersOpen && isMobileLayout ? "filter-drawer-title" : undefined
+          }
+          tabIndex={-1}
+        >
           <div className="mobile-drawer-heading">
-            <strong>筛选条件</strong>
+            <strong id="filter-drawer-title">筛选条件</strong>
             <button
               type="button"
               className="icon-button"
@@ -554,6 +638,10 @@ export function App() {
                   className="detail-region"
                   data-region="detail"
                   aria-label="岛屿详情"
+                  ref={detailRegionRef}
+                  role={isMobileLayout ? "dialog" : undefined}
+                  aria-modal={isMobileLayout ? true : undefined}
+                  tabIndex={-1}
                 >
                   <div className="right-rail-toolbar">
                     <span>岛屿档案</span>

@@ -769,6 +769,178 @@ test("traps keyboard focus inside the compare dialog", async ({ page }) => {
   await expect(compareTrigger).toBeFocused();
 });
 
+test("moves focus into the mobile filter drawer and contains it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const filterTrigger = page.getByRole("button", { name: "打开筛选" });
+  await filterTrigger.click();
+
+  const drawer = page.getByRole("dialog", { name: "筛选条件" });
+  await expect(drawer).toBeVisible();
+  const closeButton = drawer.getByRole("button", { name: "关闭筛选" });
+  await expect(closeButton).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  expect(
+    await drawer.evaluate((element) =>
+      element.contains(document.activeElement),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(closeButton).toBeFocused();
+
+  const focusableCount = await drawer
+    .locator(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    .count();
+  expect(focusableCount).toBeGreaterThan(1);
+  for (let step = 0; step < focusableCount + 1; step += 1) {
+    await page.keyboard.press("Tab");
+    expect(
+      await drawer.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(filterTrigger).toBeFocused();
+});
+
+test("moves focus into the mobile detail sheet and restores it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "岛屿列表" }).click();
+
+  const detailTrigger = page
+    .locator(".mobile-browser-pane .browser-row.browser-matched")
+    .first()
+    .getByRole("button", { name: /^查看 .+ 详情$/ });
+  await detailTrigger.click();
+
+  const detail = page.getByRole("dialog", { name: "岛屿详情" });
+  await expect(detail).toBeVisible();
+  const closeButton = detail.getByRole("button", {
+    name: "关闭岛屿详情",
+  });
+  await expect(closeButton).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  expect(
+    await detail.evaluate((element) =>
+      element.contains(document.activeElement),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(closeButton).toBeFocused();
+
+  const focusableCount = await detail
+    .locator(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    .count();
+  expect(focusableCount).toBeGreaterThan(1);
+  for (let step = 0; step < focusableCount + 1; step += 1) {
+    await page.keyboard.press("Tab");
+    expect(
+      await detail.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+  await expect(detailTrigger).toBeFocused();
+});
+
+test("keeps mobile overlays usable at 320x568", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?favorites=bandos,villa-nautica");
+
+  const collapseFavorites = page.getByRole("button", {
+    name: /收起心仪收藏/,
+  });
+  if (await collapseFavorites.isVisible()) {
+    await collapseFavorites.click();
+  }
+  await page.getByRole("button", { name: "打开筛选" }).click();
+  const drawer = page.getByRole("dialog", { name: "筛选条件" });
+  await expect(drawer).toBeVisible();
+  await expect
+    .poll(async () => (await drawer.boundingBox())?.x ?? -1)
+    .toBeGreaterThanOrEqual(0);
+  const drawerBox = await drawer.boundingBox();
+  expect(drawerBox).not.toBeNull();
+  expect(drawerBox!.x).toBeGreaterThanOrEqual(0);
+  expect(drawerBox!.x + drawerBox!.width).toBeLessThanOrEqual(321);
+  expect(drawerBox!.y).toBeGreaterThanOrEqual(0);
+  expect(drawerBox!.y + drawerBox!.height).toBeLessThanOrEqual(568);
+  const applyBox = await drawer
+    .locator(".filter-apply")
+    .boundingBox();
+  expect(applyBox).not.toBeNull();
+  expect(applyBox!.y + applyBox!.height).toBeLessThanOrEqual(568);
+  await expectNoHorizontalOverflow(page);
+  await expectNoHorizontalOverflowWithin(drawer);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+
+  await page.getByRole("tab", { name: "岛屿列表" }).click();
+  await page
+    .locator(".mobile-browser-pane .browser-row.browser-matched")
+    .first()
+    .getByRole("button", { name: /^查看 .+ 详情$/ })
+    .click();
+  const detail = page.getByRole("dialog", { name: "岛屿详情" });
+  await expect(detail).toBeVisible();
+  const detailBox = await detail.boundingBox();
+  expect(detailBox).not.toBeNull();
+  expect(detailBox!.x).toBeGreaterThanOrEqual(0);
+  expect(detailBox!.x + detailBox!.width).toBeLessThanOrEqual(321);
+  expect(detailBox!.y + detailBox!.height).toBeLessThanOrEqual(568);
+  await expectNoHorizontalOverflowWithin(detail);
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+
+  const compareTrigger = page.getByRole("button", { name: "并排比较" });
+  if (!(await compareTrigger.isVisible())) {
+    await page
+      .getByRole("button", { name: /展开心仪收藏/ })
+      .click();
+  }
+  await compareTrigger.click();
+  const compare = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
+  await expect(compare).toBeVisible();
+  const compareBox = await compare.boundingBox();
+  expect(compareBox).not.toBeNull();
+  expect(compareBox!.x).toBeGreaterThanOrEqual(0);
+  expect(compareBox!.x + compareBox!.width).toBeLessThanOrEqual(321);
+  expect(compareBox!.y + compareBox!.height).toBeLessThanOrEqual(568);
+  const compareClearBox = await compare
+    .locator(".compare-clear")
+    .boundingBox();
+  expect(compareClearBox).not.toBeNull();
+  expect(compareClearBox!.y + compareClearBox!.height).toBeLessThanOrEqual(
+    568,
+  );
+  await expectNoHorizontalOverflowWithin(
+    compare.locator(".compare-scroll"),
+  );
+  await expectNoHorizontalOverflow(page);
+});
+
 test("allows long island names to wrap without overflow at 320px", async ({
   page,
 }) => {

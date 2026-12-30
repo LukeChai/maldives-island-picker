@@ -344,7 +344,7 @@
     transition:
       transform 180ms ease,
       opacity 180ms ease,
-      visibility 180ms ease;
+      visibility 0s linear 180ms;
   }
 
   .app-shell .filter-drawer.open {
@@ -352,6 +352,10 @@
     opacity: 1;
     pointer-events: auto;
     transform: translateX(0);
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease,
+      visibility 0s linear 0s;
   }
 
   .app-shell .filter-drawer > .filter-rail {
