@@ -28,6 +28,10 @@
   line-height: 1;
 }
 
+.app-shell .mobile-view-bar {
+  display: none;
+}
+
 /* Bring the older favorites tray onto the Midnight Ocean surface system. */
 .compare-tray.favorites-tray {
   z-index: 72;
@@ -457,6 +461,10 @@
     height: auto;
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  .app-shell .map-view-pane {
+    padding-bottom: 50px;
   }
 
   .app-shell .mobile-hidden {

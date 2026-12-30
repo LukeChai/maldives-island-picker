@@ -1,10 +1,80 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+}
+
+async function expectNoHorizontalOverflowWithin(locator: Locator) {
+  const overflow = await locator.evaluate(
+    (element) => element.scrollWidth - element.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+async function expectReducedTransitions(
+  page: Page,
+  selectors: string[],
+) {
+  const movingTransitions = await page.evaluate((targets) => {
+    const toSeconds = (duration: string) =>
+      duration.trim().endsWith("ms")
+        ? Number.parseFloat(duration) / 1000
+        : Number.parseFloat(duration);
+
+    return targets.flatMap((selector) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector)).flatMap(
+        (element) => {
+          const style = getComputedStyle(element);
+          const durations = style.transitionDuration
+            .split(",")
+            .map(toSeconds);
+          return durations.some((duration) => duration > 0.01)
+            ? [`${selector}: ${style.transitionDuration}`]
+            : [];
+        },
+      ),
+    );
+  }, selectors);
+
+  expect(movingTransitions).toEqual([]);
+}
+
+async function findBlankMapPoint(page: Page) {
+  return page.locator(".map-stage").evaluate((stage) => {
+    const bounds = stage.getBoundingClientRect();
+    const candidates: Array<{
+      x: number;
+      y: number;
+      distance: number;
+    }> = [];
+
+    for (let xRatio = 0.15; xRatio <= 0.85; xRatio += 0.05) {
+      for (let yRatio = 0.15; yRatio <= 0.85; yRatio += 0.05) {
+        const x = bounds.left + bounds.width * xRatio;
+        const y = bounds.top + bounds.height * yRatio;
+        const target = document.elementFromPoint(x, y);
+        if (
+          target?.closest(".maldives-map") &&
+          !target.closest(".map-island-pin")
+        ) {
+          candidates.push({
+            x,
+            y,
+            distance: Math.hypot(
+              x - (bounds.left + bounds.width / 2),
+              y - (bounds.top + bounds.height / 2),
+            ),
+          });
+        }
+      }
+    }
+
+    candidates.sort((left, right) => left.distance - right.distance);
+    return candidates[0] ?? null;
+  });
 }
 
 async function expectMapFitsViewport(page: Page) {
@@ -114,6 +184,7 @@ test("map zoom preserves child geometry and resets exactly", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator(".mobile-view-bar")).toBeHidden();
   const dimensions = await page.evaluate(() => {
     const stage = document.querySelector(".map-stage")?.getBoundingClientRect();
     const map = document.querySelector(".maldives-map")?.getBoundingClientRect();
@@ -151,24 +222,28 @@ test("map zoom preserves child geometry and resets exactly", async ({
   await expect(pin).toHaveAttribute("transform", pinTransform!);
   await expect(page.locator(".map-route")).toHaveAttribute("d", routePath!);
 
-  const stage = await page.locator(".map-stage").boundingBox();
-  expect(stage).not.toBeNull();
-  await page.mouse.move(
-    stage!.x + stage!.width * 0.8,
-    stage!.y + stage!.height * 0.8,
-  );
+  const blankPoint = await findBlankMapPoint(page);
+  expect(blankPoint).not.toBeNull();
+  await page.mouse.move(blankPoint!.x, blankPoint!.y);
   await page.mouse.down();
   await page.mouse.move(
-    stage!.x + stage!.width * 0.8 - 140,
-    stage!.y + stage!.height * 0.8 - 140,
+    blankPoint!.x - 120,
+    blankPoint!.y - 100,
     { steps: 4 },
   );
   await page.mouse.up();
-  await expect(chart).toHaveAttribute(
-    "transform",
-    "translate(312 272) scale(1.2) translate(-390 -340)",
+  await expect(chart).not.toHaveAttribute("transform", zoomed!);
+  const panned = await chart.getAttribute("transform");
+  expect(panned).toMatch(
+    /^translate\(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?\) scale\(1\.2\) translate\(-390 -340\)$/,
   );
+  await expect(pin).toHaveAttribute("transform", pinTransform!);
+  await expect(page.locator(".map-route")).toHaveAttribute("d", routePath!);
 
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".right-rail.is-detail")).toBeHidden();
+  await page.getByRole("button", { name: "收起岛屿栏" }).click();
+  await expect(page.locator(".right-rail")).toBeHidden();
   await page.getByRole("button", { name: "重置视角" }).click();
   await expect(chart).toHaveAttribute("transform", before!);
 });
@@ -365,48 +440,77 @@ test("filters, favorites, compares, and restores from a shared state", async ({
     page.getByRole("img", { name: /马尔代夫度假岛分布图/ }),
   ).toBeVisible();
 
+  await page.getByRole("button", { name: "打开筛选" }).click();
   await page.getByPlaceholder("岛名、酒店或环礁").fill("Kaafu");
-  const matchedRows = page.locator(".browser-row.browser-matched");
+  await page.getByRole("button", { name: "关闭筛选" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "打开筛选" }),
+  ).toBeFocused();
+
+  const matchedRows = page.locator(
+    ".right-rail .browser-row.browser-matched",
+  );
   await expect(matchedRows.first()).toBeVisible();
 
   await matchedRows
     .first()
     .getByRole("button", { name: /^查看 .+ 详情$/ })
     .click();
-  await page.getByRole("button", { name: "加入心仪收藏" }).click();
+  await page
+    .getByRole("button", { name: "加入心仪收藏", exact: true })
+    .click();
   await page.getByRole("button", { name: "关闭岛屿详情" }).click();
   await matchedRows
     .nth(1)
     .getByRole("button", { name: /^查看 .+ 详情$/ })
     .click();
-  await page.getByRole("button", { name: "加入心仪收藏" }).click();
+  await page
+    .getByRole("button", { name: "加入心仪收藏", exact: true })
+    .click();
   await page.getByRole("button", { name: "关闭岛屿详情" }).click();
 
-  await expect(page.locator(".compare-tray")).toContainText("心仪收藏");
-  await expect(page.locator(".compare-tray")).toContainText("2/5");
+  await expect(page.locator(".favorite-dock")).toContainText("心仪收藏");
+  await expect(page.locator(".favorite-dock")).toContainText("2 / 5");
+  const dockToggle = page.locator(".favorite-dock__toggle");
+  if ((await dockToggle.getAttribute("aria-expanded")) === "false") {
+    await page
+      .getByRole("button", { name: "展开心仪收藏，当前 2 座" })
+      .click();
+  }
   await page.getByRole("button", { name: "并排比较" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".compare-table")).toBeVisible();
+  await expect(dialog.locator(".compare-table th").first()).toHaveCSS(
+    "position",
+    "sticky",
+  );
+  await expect(dialog.locator(".compare-mobile-card")).toHaveCount(0);
   await expect(page.locator(".compare-overlay")).toHaveCSS(
     "backdrop-filter",
     "none",
   );
-  await expect(page.getByRole("dialog")).toContainText(
-    "第一列固定可见；预算为旺季 2 名成人、5 天 4 晚参考区间。",
+  await expect(dialog).toContainText(
+    "第一列已冻结；预算按旺季 2 名成人、5 天 4 晚参考区间估算。",
   );
-  await page.getByRole("button", { name: "关闭比较" }).click();
+  await page
+    .getByRole("button", { name: "关闭并排对比弹窗" })
+    .click();
 
   await page.reload();
-  await expect(page.locator(".compare-tray")).toContainText("2/5");
+  await expect(page.locator(".favorite-dock")).toContainText("2 / 5");
   await expect(page).toHaveURL(/favorites=/);
   await expectNoHorizontalOverflow(page);
   await expectMapFitsViewport(page);
   await expectReadableMapChart(page);
 });
 
-test("keeps the map and filter drawer usable at medium width", async ({
+test("keeps the map and filter drawer usable at tablet width", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 768, height: 900 });
   await page.goto("/");
 
   await page.getByRole("button", { name: "打开筛选" }).click();
@@ -419,7 +523,7 @@ test("keeps the map and filter drawer usable at medium width", async ({
   await expect(
     page.getByRole("img", { name: /马尔代夫度假岛分布图/ }),
   ).toBeVisible();
-  await expect(page.locator(".right-rail")).toBeVisible();
+  await expect(page.locator(".mobile-view-switch")).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectMapFitsViewport(page);
 });
@@ -453,7 +557,12 @@ test("uses segmented map and list views plus a detail sheet on mobile", async ({
   await page.getByRole("tab", { name: "海图探索" }).click();
   await expect(page.locator(".map-view-pane")).toBeVisible();
   await expect(page.locator(".map-footer-hint")).toBeVisible();
-  await expect(page.locator(".compare-tray")).toContainText("1/5");
+  await expect(page.locator(".favorite-dock")).toContainText("1 / 5");
+  await expect(
+    page.getByRole("button", {
+      name: "展开心仪收藏，当前 1 座",
+    }),
+  ).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectMapFitsViewport(page);
 });
@@ -540,41 +649,152 @@ test("keeps every map pin and the empty recovery card unobstructed", async ({
 });
 
 test("freezes the selected radar under reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto(
+    "/?prefs=snorkel&favorites=standard-huruvalhi,oblu-xperience-ailafushi",
+  );
+
+  await page
+    .getByRole("button", { name: "收起心仪收藏，当前 2 座" })
+    .click();
+  await page.getByRole("button", { name: "打开筛选" }).click();
+  await expectReducedTransitions(page, [
+    ".filter-drawer",
+    ".mobile-view-switch button",
+    ".filter-chip",
+    ".map-icon-button",
+    ".icon-button",
+  ]);
+  await page.getByRole("button", { name: "关闭筛选" }).first().click();
+
+  await page
+    .getByRole("button", { name: "展开心仪收藏，当前 2 座" })
+    .click();
+  await page.getByRole("button", { name: "并排比较" }).click();
+  await expectReducedTransitions(page, [
+    ".compare-close",
+    ".compare-mobile-diff-switch > span",
+  ]);
+  await page
+    .getByRole("button", { name: "关闭并排对比弹窗" })
+    .click();
+
   await page.locator(".map-island-pin").first().click();
   const radarPulse = page.locator(
     ".map-selected-radar .is-inner.map-radar-pulse",
   );
   await expect(radarPulse).toHaveCount(1);
-  await expect(radarPulse).toHaveCSS(
-    "animation-name",
-    "none",
-  );
+  await expect(radarPulse).toHaveCSS("animation-name", "none");
   await expect(radarPulse).toHaveCSS("opacity", "0.65");
 });
 
-test("keeps the scored comparison matrix horizontally scrollable", async ({
+test("lays out mobile comparison as vertical cards and restores focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?prefs=snorkel&favorites=bandos,villa-nautica");
+  const compareTrigger = page.getByRole("button", {
+    name: "并排比较",
+  });
+  await compareTrigger.click();
+
+  const dialog = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(
+    "预算按旺季 2 名成人、5 天 4 晚参考区间估算；各维度按当前收藏实时整理。",
+  );
+  await expect(dialog.locator(".compare-table")).toHaveCount(0);
+  await expect(dialog.locator(".compare-mobile-card").first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoHorizontalOverflowWithin(page.locator(".compare-scroll"));
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(compareTrigger).toBeFocused();
+
+  await compareTrigger.click();
+  const reopenedDialog = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
+  const differenceSwitch = reopenedDialog.getByRole("switch", {
+    name: "仅看差异",
+  });
+  await expect(differenceSwitch).toHaveAttribute("aria-checked", "false");
+  await differenceSwitch.click();
+  await expect(differenceSwitch).toHaveAttribute("aria-checked", "true");
+  await expect(reopenedDialog).toBeVisible();
+});
+
+test("allows long island names to wrap without overflow at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(
+    "/?favorites=standard-huruvalhi,oblu-xperience-ailafushi,conrad-rangali",
+  );
   await page.getByRole("button", { name: "并排比较" }).click();
 
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", {
+    name: "心仪岛屿并排对比",
+  });
   await expect(dialog).toBeVisible();
-  await expect(
-    dialog.getByRole("row", { name: /匹配率/ }),
-  ).toBeVisible();
-
-  const dimensions = await page.locator(".compare-scroll").evaluate((node) => ({
-    clientWidth: node.clientWidth,
-    scrollWidth: node.scrollWidth,
-  }));
-  expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.clientWidth);
-  await expect(page.locator(".compare-table th").first()).toHaveCSS(
-    "position",
-    "sticky",
-  );
+  await expect(dialog.locator(".compare-table")).toHaveCount(0);
+  await expect(dialog.locator(".compare-mobile-card")).toHaveCount(7);
   await expectNoHorizontalOverflow(page);
+  await expectNoHorizontalOverflowWithin(page.locator(".compare-scroll"));
+
+  const nameLayout = await page
+    .locator(".compare-mobile-candidate-name")
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        const parentRect = element.parentElement?.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          lineHeight: Number.parseFloat(style.lineHeight),
+          height: rect.height,
+          left: rect.left,
+          right: rect.right,
+          parentLeft: parentRect?.left ?? 0,
+          parentRight: parentRect?.right ?? 0,
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        };
+      }),
+    );
+
+  expect(nameLayout.length).toBeGreaterThan(0);
+  for (const metrics of nameLayout) {
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.left).toBeGreaterThanOrEqual(metrics.parentLeft - 1);
+    expect(metrics.right).toBeLessThanOrEqual(metrics.parentRight + 1);
+  }
+  await expect(
+    page.locator(".compare-mobile-candidate-name").first(),
+  ).toHaveCSS("overflow-wrap", "anywhere");
+  await expect(
+    page.locator(".compare-mobile-candidate-name").first(),
+  ).toHaveCSS("white-space", "normal");
+});
+
+test("keeps the mobile filter launcher clear of map footer at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+
+  const footer = await page.locator(".map-footer").boundingBox();
+  const filterDock = await page.locator(".filter-dock").boundingBox();
+  const favoriteDock = await page.locator(".favorite-dock").boundingBox();
+
+  expect(footer).not.toBeNull();
+  expect(filterDock).not.toBeNull();
+  expect(favoriteDock).not.toBeNull();
+  expect(footer!.y + footer!.height).toBeLessThanOrEqual(filterDock!.y + 1);
+  expect(filterDock!.y + filterDock!.height).toBeLessThanOrEqual(
+    favoriteDock!.y + 1,
+  );
 });

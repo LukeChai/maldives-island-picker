@@ -475,6 +475,40 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the comparison dialog and restores focus after Escape", async () => {
+    const favoriteIds = islands.slice(0, 2).map((island) => island.id);
+    window.history.replaceState(
+      null,
+      "",
+      `/?favorites=${favoriteIds.join(",")}`,
+    );
+
+    render(<App />);
+    const compareTrigger = screen.getByRole("button", {
+      name: "并排比较",
+    });
+    fireEvent.click(compareTrigger);
+
+    const dialog = screen.getByRole("dialog", {
+      name: "心仪岛屿并排对比",
+    });
+    const closeButton = within(dialog).getByRole("button", {
+      name: "关闭并排对比弹窗",
+    });
+    expect(closeButton).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", {
+          name: "心仪岛屿并排对比",
+        }),
+      ).not.toBeInTheDocument();
+      expect(compareTrigger).toHaveFocus();
+    });
+  });
+
   it("returns focus to the visible dock toggle after clearing favorites from comparison", async () => {
     const favoriteIds = islands.slice(0, 2).map((island) => island.id);
     window.history.replaceState(
