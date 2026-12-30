@@ -12,14 +12,23 @@ Project: `11222138798038208954`
 
 | Node ID | Title | Type | Device | Source path | Bytes | Canvas updated | File updated |
 |---------|-------|------|--------|-------------|-------|----------------|--------------|
-| `node_147772409326466464` | 1. 桌面端主界面（默认海图探索） | screen | DESKTOP | `screens/desktop-main-chart/DesktopMainChart.html` | 49966 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:40:35.107335Z |
+| `node_a3fa1788-433f-4588-8667-d58b95ee73d5` |  | image |  | `uploads/01-midnight-lagoon-reference-bdb30c.webp` | 341188 | 2026-12-29T02:54:40.489755Z | 2026-12-25T06:02:36.887517Z |
+| `node_147772409326466464` | 1. 桌面端主界面（默认海图探索） | screen | DESKTOP | `screens/desktop-main-chart/DesktopMainChart.html` | 52886 | 2026-12-23T09:33:24.444322Z | 2026-12-28T06:47:17.603109Z |
 | `node_3162134202351853160` | 2. 桌面端岛屿详情（班度士 / Bandos） | screen | DESKTOP | `screens/desktop-island-detail/DesktopIslandDetail.html` | 35951 | 2026-12-23T09:33:27.346887Z | 2026-12-25T06:39:36.602954Z |
+| `node_16319822971916612783` | v2 桌面端主界面（全景海图） | screen | DESKTOP | `screens/desktop-main-chart-v2/DesktopMainChartV2.html` | 84593 | 2026-12-28T09:04:18.597067Z | 2026-12-29T03:15:25.175693Z |
+| `node_8829041889193305964` | v2 桌面端岛屿详情（康杜玛 / Kandolhu） | screen | DESKTOP | `screens/desktop-island-detail-v2/DesktopIslandDetailV2.html` | 78910 | 2026-12-28T09:07:06.986938Z | 2026-12-29T03:15:35.817973Z |
+| `node_10258320472779605221` | v2 桌面端并排比较（3座候选岛） | screen | DESKTOP | `screens/desktop-compare-matrix-v2/DesktopCompareMatrixV2.html` | 30254 | 2026-12-29T03:17:47.312531Z | 2026-12-29T03:21:04.362149Z |
+| `node_12916153254511667428` | v2 桌面端无结果与排除岛状态 | screen | DESKTOP | `screens/desktop-empty-excluded-v2/DesktopEmptyExcludedV2.html` | 31800 | 2026-12-28T09:07:07.695128Z | 2026-12-29T03:21:50.348616Z |
 | `node_10405587232787412949` | 3. 桌面端并排比较（3座候选岛） | screen | DESKTOP | `screens/desktop-compare-matrix/DesktopCompareMatrix.html` | 12250 | 2026-12-24T07:33:50.348330Z | 2026-12-25T06:39:37.083513Z |
 | `node_15484795389478451096` | 7. 桌面端无结果与排除岛状态 | screen | DESKTOP | `screens/desktop-empty-excluded/DesktopEmptyExcluded.html` | 29664 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:39:56.449598Z |
 | `node_16470251840387191649` | 4. 移动端海图模式 | screen | MOBILE | `screens/mobile-map-view/MobileMapView.html` | 25447 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:39:57.135664Z |
 | `node_245143337747891696` | 5. 移动端筛选抽屉 | screen | MOBILE | `screens/mobile-filter-drawer/MobileFilterDrawer.html` | 10051 | 2026-12-23T09:33:24.444322Z | 2026-12-25T06:39:57.518014Z |
-| `node_a3fa1788-433f-4588-8667-d58b95ee73d5` |  | image |  | `uploads/01-midnight-lagoon-reference-bdb30c.webp` | 341188 | 2026-12-25T06:30:05.608141Z | 2026-12-25T06:02:36.887517Z |
 | `node_7697958712590473030` | 6. 移动端列表与详情抽屉 | screen | MOBILE | `screens/mobile-list-detail/MobileListDetail.html` | 9915 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:39:57.518014Z |
 | `node_985416708795969699` | 8. 移动端列表浏览模式 | screen | MOBILE | `screens/mobile-list-view/MobileListView.html` | 11416 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:40:20.566898Z |
 | `node_12377177610202505979` | 9. 移动端并排对比 | screen | MOBILE | `screens/mobile-compare-matrix/MobileCompareMatrix.html` | 10860 | 2026-12-24T07:33:49.040709Z | 2026-12-25T06:26:26.609216Z |
 | `node_b5cfa536-1cca-43bf-9cbd-e65ba0526d81` |  | image |  | `uploads/00-prototype-2d9697.png` | 1384961 | 2026-12-25T06:02:41.549761Z | 2026-12-25T06:02:39.869962Z |
+| `node_10373906425734509532` | v2 移动端海图探索 | screen | MOBILE | `screens/mobile-map-view-v2/MobileMapViewV2.html` | 30279 | 2026-12-29T03:26:25.987052Z | 2026-12-29T03:26:25.987052Z |
+| `node_17372073095155532689` | v2 移动端列表浏览 | screen | MOBILE | `screens/mobile-list-view-v2/MobileListViewV2.html` | 25484 | 2026-12-29T03:26:25.987052Z | 2026-12-29T03:26:25.987052Z |
+| `node_10087958069279391738` | v2 移动端筛选抽屉 | screen | MOBILE | `screens/mobile-filter-drawer-v2/MobileFilterDrawerV2.html` | 13086 | 2026-12-29T03:36:14.213756Z | 2026-12-29T03:36:14.213756Z |
+| `node_18406803584215803857` | v2 移动端岛屿详情 | screen | MOBILE | `screens/mobile-list-detail-v2/MobileListDetailV2.html` | 12104 | 2026-12-29T03:36:14.740919Z | 2026-12-29T03:36:30.904306Z |
+| `node_16997618994505488584` | v2 移动端并排对比 | screen | MOBILE | `screens/mobile-compare-matrix-v2/MobileCompareMatrixV2.html` | 27816 | 2026-12-29T03:36:14.740919Z | 2026-12-29T05:13:50.614036Z |

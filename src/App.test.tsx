@@ -234,9 +234,11 @@ describe("island picker editorial workbench", () => {
     });
   });
 
-  it("switches the right rail from the ranked list to a detail dossier", () => {
+  it("keeps ranked results visible beside the detail dossier", () => {
     const { container } = render(<App />);
-    const firstRow = container.querySelector(".browser-row");
+    const resultsRegion = container.querySelector('[data-region="results"]');
+    const firstRow = resultsRegion?.querySelector(".browser-row");
+    expect(resultsRegion).not.toBeNull();
     expect(firstRow).not.toBeNull();
 
     fireEvent.click(
@@ -248,7 +250,12 @@ describe("island picker editorial workbench", () => {
     expect(
       screen.getByRole("button", { name: "关闭岛屿详情" }),
     ).toBeInTheDocument();
-    expect(container.querySelector(".island-browser")).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="detail"] .dossier-panel'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="results"] .island-browser'),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "关闭岛屿详情" }));
 
@@ -256,6 +263,9 @@ describe("island picker editorial workbench", () => {
       screen.getByRole("heading", { name: "为你排序的候选岛" }),
     ).toBeInTheDocument();
     expect(container.querySelector(".dossier-panel")).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-region="results"] .island-browser'),
+    ).toBeInTheDocument();
   });
 
   it("toggles a favorite from the browser without opening the dossier", () => {
@@ -273,6 +283,52 @@ describe("island picker editorial workbench", () => {
     expect(
       within(firstRow as HTMLElement).getByRole("button", {
         name: /^取消收藏 .+/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a selected map island without inventing a match score", () => {
+    const { container } = render(<App />);
+    const pin = container.querySelector<SVGGElement>(".map-island-pin");
+
+    expect(pin).not.toBeNull();
+    fireEvent.click(pin!);
+
+    const selectedCard = container.querySelector(".map-selection-overlay");
+    expect(selectedCard).toHaveTextContent("符合筛选");
+    expect(selectedCard).not.toHaveTextContent(/% 匹配/);
+  });
+
+  it("toggles a favorite from the selected map card without changing the selection", () => {
+    const { container } = render(<App />);
+    const pin = container.querySelector<SVGGElement>(".map-island-pin");
+    const islandId = pin?.getAttribute("data-island-id");
+
+    expect(islandId).toBeTruthy();
+    fireEvent.click(pin!);
+
+    const selectedName = container
+      .querySelector(".map-selection-title strong")
+      ?.textContent?.trim();
+    const favoriteButton = container.querySelector<HTMLButtonElement>(
+      ".map-selection-favorite",
+    );
+
+    expect(favoriteButton).not.toBeNull();
+    fireEvent.click(favoriteButton!);
+
+    expect(favoriteButton).toHaveAttribute("aria-pressed", "true");
+    expect(
+      container.querySelector(`.map-island-pin.is-selected`),
+    ).toHaveAttribute("data-island-id", islandId);
+    expect(
+      container.querySelector(".map-selection-title strong"),
+    ).toHaveTextContent(selectedName ?? "");
+    const selectedCard = container.querySelector(".map-selection-overlay");
+    expect(selectedCard).not.toBeNull();
+    expect(
+      within(selectedCard as HTMLElement).getByRole("button", {
+        name: /^取消收藏/,
       }),
     ).toBeInTheDocument();
   });
@@ -337,6 +393,45 @@ describe("island picker editorial workbench", () => {
     });
   });
 
+  it("focuses the selected map pin after showing a mobile list detail on the map", async () => {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "岛屿列表" }));
+
+    const mobileBrowser = container.querySelector(".mobile-browser-pane");
+    expect(mobileBrowser).not.toBeNull();
+    fireEvent.click(
+      within(mobileBrowser as HTMLElement).getAllByRole("button", {
+        name: /^查看 .+ 详情$/,
+      })[0],
+    );
+
+    const selectedPin = container.querySelector<SVGGElement>(
+      ".map-island-pin.is-selected",
+    );
+    const selectedIslandId = selectedPin?.dataset.islandId;
+    expect(selectedIslandId).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "查看海图位置" }),
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector(".dossier-panel")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("tab", { name: "海图探索" }),
+      ).toHaveAttribute("aria-selected", "true");
+
+      const selectedPins = container.querySelectorAll<SVGGElement>(
+        ".map-island-pin.is-selected",
+      );
+      expect(selectedPins).toHaveLength(1);
+      expect(selectedPins[0]).toHaveAttribute(
+        "data-island-id",
+        selectedIslandId,
+      );
+      expect(selectedPins[0]).toHaveFocus();
+    });
+  });
+
   it("does not expose a sharing control", () => {
     render(<App />);
 
@@ -380,7 +475,41 @@ describe("island picker editorial workbench", () => {
     ).toBeInTheDocument();
   });
 
-  it("returns focus to the filter trigger after clearing favorites from comparison", async () => {
+  it("names the comparison dialog and restores focus after Escape", async () => {
+    const favoriteIds = islands.slice(0, 2).map((island) => island.id);
+    window.history.replaceState(
+      null,
+      "",
+      `/?favorites=${favoriteIds.join(",")}`,
+    );
+
+    render(<App />);
+    const compareTrigger = screen.getByRole("button", {
+      name: "并排比较",
+    });
+    fireEvent.click(compareTrigger);
+
+    const dialog = screen.getByRole("dialog", {
+      name: "心仪岛屿并排对比",
+    });
+    const closeButton = within(dialog).getByRole("button", {
+      name: "关闭并排对比弹窗",
+    });
+    expect(closeButton).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", {
+          name: "心仪岛屿并排对比",
+        }),
+      ).not.toBeInTheDocument();
+      expect(compareTrigger).toHaveFocus();
+    });
+  });
+
+  it("returns focus to the visible dock toggle after clearing favorites from comparison", async () => {
     const favoriteIds = islands.slice(0, 2).map((island) => island.id);
     window.history.replaceState(
       null,
@@ -390,6 +519,9 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
     const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    const dockToggle = screen.getByRole("button", {
+      name: "收起心仪收藏，当前 2 座",
+    });
     fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
 
     fireEvent.click(
@@ -400,11 +532,14 @@ describe("island picker editorial workbench", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(filterTrigger).toHaveFocus();
+      expect(dockToggle).toHaveAttribute("aria-expanded", "false");
+      expect(dockToggle).toHaveAccessibleName("展开心仪收藏，当前 0 座");
+      expect(dockToggle).toHaveFocus();
+      expect(filterTrigger).not.toHaveFocus();
     });
   });
 
-  it("returns focus to the filter trigger when comparison drops below two islands", async () => {
+  it("returns focus to the visible dock toggle when comparison drops below two islands", async () => {
     const favoriteIds = islands.slice(0, 2).map((island) => island.id);
     window.history.replaceState(
       null,
@@ -414,6 +549,9 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
     const filterTrigger = screen.getByRole("button", { name: "打开筛选" });
+    const dockToggle = screen.getByRole("button", {
+      name: "收起心仪收藏，当前 2 座",
+    });
     fireEvent.click(screen.getByRole("button", { name: "并排比较" }));
 
     fireEvent.click(
@@ -424,7 +562,10 @@ describe("island picker editorial workbench", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(filterTrigger).toHaveFocus();
+      expect(dockToggle).toHaveAttribute("aria-expanded", "true");
+      expect(dockToggle).toHaveAccessibleName("收起心仪收藏，当前 1 座");
+      expect(dockToggle).toHaveFocus();
+      expect(filterTrigger).not.toHaveFocus();
     });
   });
 
@@ -459,8 +600,8 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
 
-    expect(screen.getByText("0/5")).toBeInTheDocument();
-    expect(document.querySelectorAll(".tray-item")).toHaveLength(0);
+    expect(screen.getByText("0 / 5")).toBeInTheDocument();
+    expect(document.querySelectorAll(".favorite-dock__item")).toHaveLength(0);
   });
 
   it("deduplicates and caps restored v2 favorites while dropping unknown ids", () => {
@@ -477,11 +618,20 @@ describe("island picker editorial workbench", () => {
 
     render(<App />);
 
-    const favoritesTray =
-      screen.getByText("心仪收藏").closest<HTMLElement>(".compare-tray");
-    expect(favoritesTray).not.toBeNull();
-    expect(within(favoritesTray!).getByText("5/5")).toBeInTheDocument();
-    expect(document.querySelectorAll(".tray-item")).toHaveLength(5);
+    const favoritesDock =
+      screen.getByText("心仪收藏").closest<HTMLElement>(".favorite-dock");
+    expect(favoritesDock).not.toBeNull();
+    expect(within(favoritesDock!).getByText("5 / 5")).toBeInTheDocument();
+    expect(
+      within(favoritesDock!).getAllByRole("button", {
+        name: /^从收藏移除/,
+      }),
+    ).toHaveLength(5);
+    expect(
+      within(favoritesDock!)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(islands.slice(0, 5).map((island) => island.nameZh));
   });
 
   it("writes favorites to the URL and the v2 storage key", async () => {

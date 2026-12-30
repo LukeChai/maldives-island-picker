@@ -1,6 +1,8 @@
 /* Midnight Ocean application shell and legacy token bridge. */
 
 :root {
+  --header-height: 60px;
+
   --ae-bg: var(--ocean-950);
   --ae-surface: var(--surface-panel);
   --ae-surface-low: var(--surface-control);
@@ -217,7 +219,6 @@ button {
   color: #ffffff;
 }
 
-.header-actions > .header-action:first-child,
 .header-action-primary {
   border-color: var(--border-gold);
   background: var(--gold-400);
@@ -226,7 +227,6 @@ button {
   font-weight: 700;
 }
 
-.header-actions > .header-action:first-child:hover:not(:disabled),
 .header-action-primary:hover:not(:disabled) {
   border-color: var(--gold-200);
   background: var(--gold-300);
@@ -260,7 +260,77 @@ button {
   flex: 0 0 auto;
 }
 
+.favorites-dock-seam {
+  display: contents;
+}
+
+.filter-dock {
+  position: relative;
+  z-index: 46;
+}
+
+.filter-dock-trigger {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 15px;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 64%),
+    var(--gold-400);
+  box-shadow:
+    0 18px 42px rgba(0, 5, 12, 0.4),
+    var(--shadow-gold);
+  color: var(--text-on-gold);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.filter-dock-trigger:hover {
+  border-color: var(--gold-200);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 64%),
+    var(--gold-300);
+  box-shadow:
+    0 20px 48px rgba(0, 5, 12, 0.44),
+    var(--shadow-gold);
+}
+
+.filter-dock-trigger strong,
+.filter-dock-trigger small {
+  line-height: 1;
+}
+
+.filter-dock-trigger strong {
+  min-width: 25px;
+  padding: 5px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(33, 26, 13, 0.16);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.filter-dock-trigger small {
+  padding-left: 8px;
+  border-left: 1px solid rgba(33, 26, 13, 0.23);
+  font-size: 10px;
+  font-weight: 650;
+}
+
 .app-shell .workspace {
+  position: relative;
   min-height: 0;
   overflow: hidden;
 }
@@ -273,21 +343,157 @@ button {
   border-radius: var(--radius-panel);
 }
 
+.results-region,
+.detail-region {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-shell .results-region > .island-browser,
+.app-shell .detail-region > .dossier-panel {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
 @media (min-width: 1200px) {
   .app-shell main.workspace {
     height: calc(100dvh - var(--header-height));
-    display: grid;
-    grid-template-columns:
-      var(--filter-rail-width)
-      minmax(0, 1fr)
-      var(--right-rail-width);
-    gap: var(--workspace-gap);
-    padding: var(--workspace-gap);
-    padding-bottom: calc(var(--tray-height) + var(--workspace-gap));
+    display: block;
+    padding: 0;
+    background: var(--ocean-950);
   }
 
-  .app-shell.rail-closed main.workspace {
-    grid-template-columns: var(--filter-rail-width) minmax(0, 1fr);
+  .app-shell main.workspace > .center-column {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .app-shell main.workspace > .center-column > .view-pane {
+    height: 100%;
+  }
+
+  .app-shell main.workspace > .center-column > .mobile-browser-pane {
+    display: none;
+  }
+
+  .app-shell main.workspace > .right-rail {
+    position: absolute;
+    z-index: 40;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  .app-shell main.workspace > .right-rail.is-closed {
+    display: none;
+  }
+
+  .app-shell main.workspace .results-region,
+  .app-shell main.workspace .detail-region {
+    position: absolute;
+    top: 88px;
+    bottom: calc(var(--tray-height) + 28px);
+    pointer-events: auto;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-panel);
+    background:
+      linear-gradient(180deg, var(--glass-highlight), transparent 20%),
+      rgba(4, 16, 31, 0.9);
+    box-shadow: var(--shadow-floating);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .app-shell main.workspace .results-region {
+    right: 16px;
+    width: clamp(340px, 27vw, 392px);
+  }
+
+  .app-shell main.workspace .detail-region {
+    left: 16px;
+    width: clamp(390px, 33vw, 470px);
+  }
+
+  .app-shell main.workspace .filter-dock {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--tray-height) + 18px);
+    left: 50%;
+    width: max-content;
+    transform: translateX(-50%);
+  }
+
+  .app-shell main.workspace > .filter-drawer {
+    position: fixed;
+    z-index: 110;
+    top: var(--header-height);
+    bottom: 0;
+    left: 0;
+    width: min(336px, calc(100vw - 32px));
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    visibility: hidden;
+    overflow: hidden;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    background: var(--surface-panel-strong);
+    box-shadow: 18px 0 46px rgba(0, 5, 12, 0.52);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-102%);
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease,
+      visibility 180ms ease;
+  }
+
+  .app-shell main.workspace > .filter-drawer.open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .app-shell main.workspace > .filter-drawer > .filter-rail {
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .app-shell main.workspace > .filter-drawer .mobile-drawer-heading {
+    min-height: 46px;
+    flex: 0 0 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 12px 0 16px;
+  }
+
+  .app-shell main.workspace > .drawer-scrim {
+    position: fixed;
+    z-index: 100;
+    inset: var(--header-height) 0 0;
+    width: 100%;
+    height: auto;
+    display: block;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
   }
 }
 

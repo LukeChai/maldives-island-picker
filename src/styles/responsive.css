@@ -28,6 +28,10 @@
   line-height: 1;
 }
 
+.app-shell .mobile-view-bar {
+  display: none;
+}
+
 /* Bring the older favorites tray onto the Midnight Ocean surface system. */
 .compare-tray.favorites-tray {
   z-index: 72;
@@ -110,6 +114,12 @@
   display: none;
 }
 
+/* Keep the covered filter launcher out of the focus order while the dock is open. */
+.app-shell:has(.favorite-dock[data-expanded="true"]) .filter-dock {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Tablet and small laptop: map + dynamic right rail, filters in a drawer. */
 @media (max-width: 1199px) and (min-width: 821px) {
   .app-shell main.workspace {
@@ -175,6 +185,27 @@
     height: 100%;
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  .app-shell .filter-dock {
+    position: fixed;
+    z-index: 65;
+    right: 0;
+    bottom: calc(var(--tray-height) + 12px);
+    left: 50%;
+    width: max-content;
+    transform: translateX(-50%);
+  }
+
+  .app-shell .right-rail > .results-region,
+  .app-shell .right-rail > .detail-region {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+  }
+
+  .app-shell .right-rail.is-detail > .results-region {
+    display: none;
   }
 
   .app-shell .mobile-drawer-heading {
@@ -313,7 +344,7 @@
     transition:
       transform 180ms ease,
       opacity 180ms ease,
-      visibility 180ms ease;
+      visibility 0s linear 180ms;
   }
 
   .app-shell .filter-drawer.open {
@@ -321,12 +352,33 @@
     opacity: 1;
     pointer-events: auto;
     transform: translateX(0);
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease,
+      visibility 0s linear 0s;
   }
 
   .app-shell .filter-drawer > .filter-rail {
     height: 100%;
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  .app-shell .filter-dock {
+    position: fixed;
+    z-index: 65;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--tray-height) + 8px);
+    left: max(12px, env(safe-area-inset-left));
+    width: auto;
+    display: flex;
+    justify-content: center;
+    transform: none;
+  }
+
+  .app-shell .filter-dock-trigger {
+    min-height: 42px;
+    padding: 0 12px 0 14px;
   }
 
   .app-shell .mobile-drawer-heading {
@@ -415,6 +467,10 @@
     min-height: 0;
   }
 
+  .app-shell .map-view-pane {
+    padding-bottom: 50px;
+  }
+
   .app-shell .mobile-hidden {
     display: none !important;
   }
@@ -426,6 +482,10 @@
 
   .app-shell .mobile-browser-pane .island-browser {
     height: 100%;
+  }
+
+  .app-shell .mobile-browser-pane .browser-list {
+    padding-bottom: calc(var(--tray-height) + 70px);
   }
 
   .app-shell .map-panel .map-stage {
@@ -446,27 +506,67 @@
   .app-shell .right-rail.is-detail {
     position: fixed;
     z-index: 130;
-    top: auto;
+    top: var(--header-height);
     right: 0;
     bottom: 0;
     left: 0;
     width: auto;
-    height: min(82dvh, 720px);
+    height: auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     border-width: 1px 0 0;
-    border-radius: 16px 16px 0 0;
+    border-color: rgba(232, 192, 122, 0.55);
+    border-radius: 8px 8px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255, 244, 214, 0.055), transparent 210px),
+      rgba(7, 26, 48, 0.95);
     box-shadow: 0 -22px 64px rgba(0, 5, 12, 0.58);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  .app-shell .right-rail.is-detail > .results-region {
+    display: none;
+  }
+
+  .app-shell .right-rail.is-detail > .detail-region {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
   }
 
   .app-shell .right-rail.is-detail .right-rail-toolbar {
+    position: relative;
     min-height: 30px;
     flex-basis: 30px;
     padding: 0 10px;
+    border-bottom: 1px solid rgba(232, 192, 122, 0.18);
+    background: rgba(4, 16, 31, 0.46);
   }
 
-  .app-shell .right-rail.is-detail > .dossier-panel {
+  .app-shell .right-rail.is-detail .right-rail-toolbar::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgba(232, 192, 122, 0.5);
+  }
+
+  .app-shell .right-rail.is-detail .right-rail-toolbar > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app-shell .right-rail.is-detail .detail-region > .dossier-panel {
     min-height: 0;
     flex: 1 1 auto;
     overscroll-behavior: contain;
@@ -510,17 +610,6 @@
     font-size: 10px;
   }
 
-  .app-shell .compare-heading {
-    padding:
-      max(15px, env(safe-area-inset-top))
-      max(14px, env(safe-area-inset-right))
-      12px
-      max(14px, env(safe-area-inset-left));
-  }
-
-  .app-shell .compare-scroll {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
 }
 
 @media (max-width: 520px) {
@@ -534,6 +623,10 @@
 
   .app-shell .compare-button {
     padding: 0 10px;
+  }
+
+  .app-shell .filter-dock-trigger small {
+    display: none;
   }
 }
 

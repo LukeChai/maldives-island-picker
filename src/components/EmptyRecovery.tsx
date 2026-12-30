@@ -26,51 +26,69 @@ export function EmptyRecovery({
       aria-describedby={`${reasonId} ${mapContextId}`}
       aria-live="polite"
     >
-      <div className="empty-recovery-heading">
-        <span className="empty-recovery-icon" aria-hidden="true">
-          <SlidersHorizontal size={18} />
-        </span>
-        <div className="empty-recovery-heading-copy">
+      <div className="empty-recovery-panel">
+        <div className="empty-recovery-status">
+          <span className="empty-recovery-icon" aria-hidden="true">
+            <SlidersHorizontal size={17} />
+          </span>
+          <span>筛选组合暂无结果</span>
+        </div>
+
+        <div className="empty-recovery-heading">
           <h2 id={headingId}>暂无同时满足全部条件的岛屿</h2>
-          <p id={reasonId}>当前筛选组合没有可匹配岛屿。</p>
+          <p id={reasonId}>
+            没有岛屿同时满足全部筛选条件。可以先放宽一项限制，再从地图或候选中继续比较。
+          </p>
         </div>
-      </div>
 
-      <p className="empty-recovery-map-context" id={mapContextId}>
-        <span className="recovery-map-dot" aria-hidden="true" />
-        地图上的灰点保留原位，表示暂未通过筛选的岛屿。
-      </p>
-
-      {visibleSuggestions.length > 0 ? (
-        <div className="recovery-suggestions" aria-label="可放宽的筛选条件">
-          {visibleSuggestions.map((suggestion, index) => (
-            <button
-              type="button"
-              className={
-                index === 0
-                  ? "recovery-chip recovery-chip-primary"
-                  : "recovery-chip"
-              }
-              key={suggestion.id}
-              onClick={() => onApply(suggestion.updatedFilters)}
-            >
-              <span>{suggestion.label}</span>
-              <strong>+{suggestion.addedMatches} 座</strong>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="empty-recovery-none">
-          当前没有可单独放宽并新增结果的条件。
+        <p className="empty-recovery-map-context" id={mapContextId}>
+          <span className="recovery-map-dot" aria-hidden="true" />
+          全部策展海岛仍保留在海图上；灰点表示暂未匹配。
         </p>
-      )}
 
-      <div className="empty-recovery-footer">
-        <span>恢复后仍可继续调整其他条件。</span>
-        <button type="button" className="recovery-reset" onClick={onReset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          重置全部条件
-        </button>
+        <div className="recovery-suggestions">
+          <div className="recovery-suggestions-heading">
+            <h3>从一项条件开始恢复</h3>
+            {visibleSuggestions.length > 0 && (
+              <span>{visibleSuggestions.length} 个建议</span>
+            )}
+          </div>
+
+          {visibleSuggestions.length > 0 ? (
+            <div className="recovery-suggestion-list">
+              {visibleSuggestions.map((suggestion, index) => (
+                <button
+                  type="button"
+                  className={
+                    index === 0
+                      ? "recovery-chip recovery-chip-primary"
+                      : "recovery-chip"
+                  }
+                  key={suggestion.id}
+                  onClick={() => onApply(suggestion.updatedFilters)}
+                >
+                  <span>{suggestion.label}</span>
+                  <strong>{suggestion.addedMatches} 个新结果</strong>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="empty-recovery-none">
+              当前没有可单独放宽并新增结果的条件。
+            </p>
+          )}
+        </div>
+
+        <div className="empty-recovery-footer">
+          <span>
+            <strong>重置只清除筛选。</strong>
+            心仪收藏与对比选择会保留。
+          </span>
+          <button type="button" className="recovery-reset" onClick={onReset}>
+            <RotateCcw size={16} aria-hidden="true" />
+            一键重置条件
+          </button>
+        </div>
       </div>
     </section>
   );

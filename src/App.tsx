@@ -16,7 +16,9 @@ import {
 } from "react";
 import { CompareTray } from "./components/CompareTray";
 import { EmptyRecovery } from "./components/EmptyRecovery";
+import { FavoritesDock } from "./components/FavoritesDock";
 import { FilterPanel } from "./components/FilterPanel";
+import { trapTabKey } from "./components/focusTrap";
 import { IslandBrowser } from "./components/IslandBrowser";
 import { IslandDetail } from "./components/IslandDetail";
 import { MapPanel } from "./components/MapPanel";
@@ -43,8 +45,18 @@ const validIslandIds = new Set(islands.map((island) => island.id));
 type RightRail = "list" | "detail" | "closed";
 type MobileView = "map" | "list";
 
-function shouldStartWithRailClosed() {
+const mobileLayoutQuery = "(max-width: 820px)";
+
+function isMobileLayoutViewport() {
+  if (typeof window === "undefined") return false;
+  if (typeof window.matchMedia === "function") {
+    return window.matchMedia(mobileLayoutQuery).matches;
+  }
   return window.innerWidth <= 820;
+}
+
+function shouldStartWithRailClosed() {
+  return isMobileLayoutViewport();
 }
 
 function sanitizeFavorites(value: unknown): string[] {
@@ -115,12 +127,18 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [isMobileLayout, setIsMobileLayout] = useState(
+    isMobileLayoutViewport,
+  );
   const interactionOriginRef = useRef<HTMLElement | SVGElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
+  const filterDrawerRef = useRef<HTMLDivElement>(null);
   const compareReturnFocusRef = useRef<HTMLElement | null>(null);
   const compareAutoCloseFocusRef = useRef(false);
+  const detailRegionRef = useRef<HTMLElement>(null);
   const detailReturnFocusRef = useRef<HTMLElement | SVGElement | null>(null);
   const detailReturnFocusLabelRef = useRef<string | null>(null);
+  const pendingMapFocusIdRef = useRef<string | null>(null);
 
   const results = useMemo(() => applyFilters(islands, filters), [filters]);
   const resultCount = results.filter((result) => result.isMatch).length;
@@ -170,6 +188,65 @@ export function App() {
   }, [compareOpen, filtersOpen, rightRail]);
 
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+
+    const mediaQuery = window.matchMedia(mobileLayoutQuery);
+    const updateLayout = () => setIsMobileLayout(mediaQuery.matches);
+
+    updateLayout();
+    mediaQuery.addEventListener("change", updateLayout);
+    return () => mediaQuery.removeEventListener("change", updateLayout);
+  }, []);
+
+  useEffect(() => {
+    if (!filtersOpen || !isMobileLayout) return;
+
+    const drawer = filterDrawerRef.current;
+    if (!drawer) return;
+    const closeButton = drawer.querySelector<HTMLButtonElement>(
+      ".mobile-drawer-heading button",
+    );
+    const frame = requestAnimationFrame(() => {
+      (closeButton ?? drawer).focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [filtersOpen, isMobileLayout]);
+
+  useEffect(() => {
+    if (!filtersOpen || !isMobileLayout) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const drawer = filterDrawerRef.current;
+      if (drawer) trapTabKey(event, drawer);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [filtersOpen, isMobileLayout]);
+
+  useEffect(() => {
+    if (rightRail !== "detail" || !isMobileLayout) return;
+
+    const region = detailRegionRef.current;
+    if (!region) return;
+    const closeButton =
+      region.querySelector<HTMLButtonElement>(".dossier-close");
+    (closeButton ?? region).focus();
+  }, [rightRail, isMobileLayout]);
+
+  useEffect(() => {
+    if (rightRail !== "detail" || !isMobileLayout) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const region = detailRegionRef.current;
+      if (region) trapTabKey(event, region);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [rightRail, isMobileLayout]);
+
+  useEffect(() => {
     if (favorites.length >= 2 || !compareOpen) return;
 
     compareAutoCloseFocusRef.current = true;
@@ -180,7 +257,10 @@ export function App() {
     if (compareOpen || !compareAutoCloseFocusRef.current) return;
 
     compareAutoCloseFocusRef.current = false;
-    filterTriggerRef.current?.focus();
+    const dockToggle = document.querySelector<HTMLButtonElement>(
+      ".favorite-dock__toggle",
+    );
+    (dockToggle ?? filterTriggerRef.current)?.focus();
   }, [compareOpen]);
 
   useEffect(() => {
@@ -208,7 +288,24 @@ export function App() {
   }, [compareOpen, filtersOpen, rightRail]);
 
   useEffect(() => {
-    if (rightRail === "detail" || !detailReturnFocusRef.current) return;
+    if (rightRail === "detail") return;
+
+    const pendingMapFocusId = pendingMapFocusIdRef.current;
+    if (pendingMapFocusId) {
+      pendingMapFocusIdRef.current = null;
+      const selectedPin = Array.from(
+        document.querySelectorAll<SVGGElement>(".map-island-pin"),
+      ).find((pin) => pin.dataset.islandId === pendingMapFocusId);
+
+      if (selectedPin) {
+        detailReturnFocusRef.current = null;
+        detailReturnFocusLabelRef.current = null;
+        selectedPin.focus();
+        return;
+      }
+    }
+
+    if (!detailReturnFocusRef.current) return;
 
     const previous = detailReturnFocusRef.current;
     const label = detailReturnFocusLabelRef.current;
@@ -292,6 +389,20 @@ export function App() {
     setRightRail("list");
   };
 
+  const showSelectedOnMap = () => {
+    pendingMapFocusIdRef.current = selectedId;
+    setMobileView("map");
+    setRightRail("list");
+  };
+
+  const clearFavorites = () => {
+    setFavorites([]);
+    if (!compareOpen) return;
+
+    compareAutoCloseFocusRef.current = true;
+    setCompareOpen(false);
+  };
+
   const openCompare = () => {
     if (favorites.length < 2) return;
     compareReturnFocusRef.current =
@@ -321,7 +432,7 @@ export function App() {
       onClickCapture={rememberInteractionOrigin}
       onKeyDownCapture={rememberKeyboardOrigin}
     >
-      <header className="app-header">
+      <header className="app-header" data-region="header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
             <Waves size={20} />
@@ -343,19 +454,6 @@ export function App() {
         </span>
 
         <div className="header-actions">
-          <button
-            ref={filterTriggerRef}
-            type="button"
-            className="header-action"
-            onClick={openFilters}
-            aria-label="打开筛选"
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>
-              筛选
-              {activeFilterCount ? ` (${activeFilterCount})` : ""}
-            </span>
-          </button>
           <button
             type="button"
             className="header-action header-action-favorites"
@@ -389,9 +487,18 @@ export function App() {
       </header>
 
       <main className="workspace">
-        <div className={`filter-drawer ${filtersOpen ? "open" : ""}`}>
+        <div
+          className={`filter-drawer ${filtersOpen ? "open" : ""}`}
+          ref={filterDrawerRef}
+          role={filtersOpen && isMobileLayout ? "dialog" : undefined}
+          aria-modal={filtersOpen && isMobileLayout ? true : undefined}
+          aria-labelledby={
+            filtersOpen && isMobileLayout ? "filter-drawer-title" : undefined
+          }
+          tabIndex={-1}
+        >
           <div className="mobile-drawer-heading">
-            <strong>筛选条件</strong>
+            <strong id="filter-drawer-title">筛选条件</strong>
             <button
               type="button"
               className="icon-button"
@@ -422,8 +529,12 @@ export function App() {
           />
         )}
 
-        <section className="center-column" aria-label="地图与岛屿列表">
-          <div className="mobile-view-bar">
+        <section
+          className="center-column map-workbench"
+          data-region="map"
+          aria-label="地图与岛屿列表"
+        >
+          <div className="mobile-view-bar" data-region="mobile-chrome">
             <div
               className="mobile-view-switch"
               role="tablist"
@@ -471,6 +582,7 @@ export function App() {
               onRemoveFilter={removeMapFilter}
               onSelect={selectIsland}
               onOpenCompare={openCompare}
+              onToggleFavorite={toggleFavorite}
             />
           </div>
 
@@ -500,24 +612,58 @@ export function App() {
           )}
         </section>
 
+        <div className="filter-dock" data-region="filter-dock">
+          <button
+            ref={filterTriggerRef}
+            type="button"
+            className="filter-dock-trigger"
+            onClick={openFilters}
+            aria-label="打开筛选"
+          >
+            <SlidersHorizontal size={17} aria-hidden="true" />
+            <span>筛选条件</span>
+            <strong>{activeFilterCount || "全部"}</strong>
+            <small>{resultCount} 座候选</small>
+          </button>
+        </div>
+
         <aside
           className={`right-rail is-${rightRail}`}
           aria-live="polite"
         >
           {rightRail !== "closed" && (
             <>
-              <div className="right-rail-toolbar">
-                <span>{rightRail === "detail" ? "岛屿档案" : "候选列表"}</span>
-              </div>
-              {rightRail === "detail" && selectedResult ? (
-                <IslandDetail
-                  result={selectedResult}
-                  inFavorites={favorites.includes(selectedResult.island.id)}
-                  favoritesFull={favorites.length >= 5}
-                  onToggleFavorite={toggleFavorite}
-                  onClose={closeDetail}
-                />
-              ) : (
+              {rightRail === "detail" && selectedResult && (
+                <section
+                  className="detail-region"
+                  data-region="detail"
+                  aria-label="岛屿详情"
+                  ref={detailRegionRef}
+                  role={isMobileLayout ? "dialog" : undefined}
+                  aria-modal={isMobileLayout ? true : undefined}
+                  tabIndex={-1}
+                >
+                  <div className="right-rail-toolbar">
+                    <span>岛屿档案</span>
+                  </div>
+                  <IslandDetail
+                    result={selectedResult}
+                    inFavorites={favorites.includes(selectedResult.island.id)}
+                    favoritesFull={favorites.length >= 5}
+                    onToggleFavorite={toggleFavorite}
+                    onClose={closeDetail}
+                    onShowOnMap={showSelectedOnMap}
+                  />
+                </section>
+              )}
+              <section
+                className="results-region"
+                data-region="results"
+                aria-label="候选结果"
+              >
+                <div className="right-rail-toolbar">
+                  <span>候选列表</span>
+                </div>
                 <IslandBrowser
                   results={results}
                   selectedId={selectedId}
@@ -526,27 +672,37 @@ export function App() {
                   onToggleFavorite={toggleFavorite}
                   favoritesFull={favorites.length >= 5}
                 />
-              )}
+              </section>
             </>
           )}
         </aside>
       </main>
 
-      <CompareTray
-        islands={favoriteIslands}
-        matchScores={matchScores}
-        open={compareOpen}
-        onOpen={openCompare}
-        onClose={closeCompare}
-        onRemove={(id) => {
-          setFavorites((current) => current.filter((item) => item !== id));
-        }}
-        onClear={() => {
-          setFavorites([]);
-          compareAutoCloseFocusRef.current = true;
-          setCompareOpen(false);
-        }}
-      />
+      <div className="favorites-dock-seam" data-region="favorites-dock">
+        <FavoritesDock
+          favoriteIslands={favoriteIslands}
+          onRemove={(id) => {
+            setFavorites((current) => current.filter((item) => item !== id));
+          }}
+          onClear={clearFavorites}
+          onOpenCompare={openCompare}
+        />
+        {compareOpen && (
+          <CompareTray
+            islands={favoriteIslands}
+            matchScores={matchScores}
+            open
+            onOpen={openCompare}
+            onClose={closeCompare}
+            onRemove={(id) => {
+              setFavorites((current) =>
+                current.filter((item) => item !== id),
+              );
+            }}
+            onClear={clearFavorites}
+          />
+        )}
+      </div>
     </div>
   );
 }

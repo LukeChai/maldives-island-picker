@@ -1,6 +1,9 @@
-import { Compass } from "lucide-react";
+import { ArrowRight, Compass, Heart, Star } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { MatchResult } from "../data/types";
+import {
+  transferLabels,
+  type MatchResult,
+} from "../data/types";
 import type { MapFilterChip } from "../lib/mapFilterChips";
 import {
   clampMapPan,
@@ -20,6 +23,7 @@ interface MapPanelProps {
   onRemoveFilter: (id: string) => void;
   onSelect: (id: string) => void;
   onOpenCompare: () => void;
+  onToggleFavorite?: (id: string) => void;
 }
 
 function mostCommonExcludedReasons(results: MatchResult[]) {
@@ -49,12 +53,16 @@ export function MapPanel({
   onRemoveFilter,
   onSelect,
   onOpenCompare,
+  onToggleFavorite,
 }: MapPanelProps) {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<MapPan>(DEFAULT_MAP_PAN);
   const [reasonId, setReasonId] = useState<string | null>(null);
   const reasonResult = results.find(
     (result) => result.island.id === reasonId,
+  );
+  const selectedResult = results.find(
+    (result) => result.island.id === selectedId,
   );
   const matchCount = results.filter((result) => result.isMatch).length;
   const excludedCount = results.length - matchCount;
@@ -76,6 +84,17 @@ export function MapPanel({
     setZoom(1);
     setPan(DEFAULT_MAP_PAN);
   };
+  const selectIsland = (id: string) => {
+    setReasonId(null);
+    onSelect(id);
+  };
+  const selectedIsFavorite = selectedResult
+    ? favorites.includes(selectedResult.island.id)
+    : false;
+  const selectedFavoriteDisabled =
+    Boolean(selectedResult) &&
+    favorites.length >= 5 &&
+    !selectedIsFavorite;
 
   return (
     <section
@@ -91,7 +110,6 @@ export function MapPanel({
         onZoomIn={zoomIn}
         onZoomOut={zoomOut}
         onZoomReset={resetView}
-        onRemoveFilter={onRemoveFilter}
       />
 
       <div
@@ -147,11 +165,157 @@ export function MapPanel({
           zoom={zoom}
           pan={pan}
           onPanChange={setPan}
-          onSelect={onSelect}
+          onSelect={selectIsland}
           onShowReason={setReasonId}
         />
 
-        {reasonResult && !reasonResult.isMatch && (
+        <aside className="map-legend" aria-label="地图标记图例">
+          <span className="map-legend-item is-matched">
+            <span className="map-legend-swatch is-matched" aria-hidden="true" />
+            匹配
+          </span>
+          <span className="map-legend-item is-favorite">
+            <span
+              className="map-legend-swatch is-favorite"
+              aria-hidden="true"
+            />
+            收藏
+          </span>
+          <span className="map-legend-item is-excluded">
+            <span
+              className="map-legend-swatch is-excluded"
+              aria-hidden="true"
+            />
+            暂不匹配
+          </span>
+        </aside>
+
+        {selectedResult && (
+          <aside
+            className="map-selection-overlay"
+            aria-label="当前选中海岛卡片"
+            onClick={(event) => {
+              if (
+                event.target instanceof Element &&
+                event.target.closest(".map-selection-favorite")
+              ) {
+                event.stopPropagation();
+              }
+            }}
+          >
+            <div className="map-selection-heading">
+              <span className="map-selection-icon" aria-hidden="true">
+                <Compass size={15} />
+              </span>
+              <div className="map-selection-title">
+                <span>
+                  {selectedResult.isMatch
+                    ? selectedResult.score === null
+                      ? "符合筛选"
+                      : `${selectedResult.score}% 匹配`
+                    : "暂不匹配"}
+                  <i aria-hidden="true"> · </i>
+                  {selectedResult.island.atollZh}
+                </span>
+                <strong>
+                  {selectedResult.island.nameZh} /{" "}
+                  {selectedResult.island.name}
+                </strong>
+                <small aria-label={`${selectedResult.island.starRating} 星`}>
+                  {Array.from(
+                    { length: selectedResult.island.starRating },
+                    (_, index) => (
+                      <Star
+                        key={index}
+                        size={11}
+                        fill="currentColor"
+                        aria-hidden="true"
+                      />
+                    ),
+                  )}
+                </small>
+              </div>
+
+              <div className="map-selection-actions">
+                {onToggleFavorite && (
+                  <button
+                    type="button"
+                    className={`map-selection-favorite ${
+                      selectedIsFavorite ? "is-favorite" : ""
+                    }`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleFavorite(selectedResult.island.id);
+                    }}
+                    disabled={selectedFavoriteDisabled}
+                    aria-label={
+                      selectedFavoriteDisabled
+                        ? "收藏已满，请先移除一座海岛"
+                        : selectedIsFavorite
+                          ? `取消收藏${selectedResult.island.nameZh}`
+                          : `加入心仪收藏${selectedResult.island.nameZh}`
+                    }
+                    aria-pressed={selectedIsFavorite}
+                    title={
+                      selectedFavoriteDisabled
+                        ? "收藏已满，请先移除一座海岛"
+                        : selectedIsFavorite
+                          ? `取消收藏${selectedResult.island.nameZh}`
+                          : `加入心仪收藏${selectedResult.island.nameZh}`
+                    }
+                  >
+                    <Heart
+                      size={16}
+                      fill={selectedIsFavorite ? "currentColor" : "none"}
+                      aria-hidden="true"
+                    />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="map-selection-detail"
+                  onClick={() => selectIsland(selectedResult.island.id)}
+                  aria-label={`查看${selectedResult.island.nameZh}详情`}
+                >
+                  详情
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="map-selection-facts">
+              <span>
+                <small>旺季参考 · 2 名成人、5 天 4 晚</small>
+                <strong>
+                  ${selectedResult.island.budget.peak.min.toLocaleString(
+                    "en-US",
+                  )}{" "}
+                  – $
+                  {selectedResult.island.budget.peak.max.toLocaleString(
+                    "en-US",
+                  )}
+                </strong>
+              </span>
+              <span>
+                <small>上岛交通</small>
+                <strong>
+                  {transferLabels[selectedResult.island.transfer.mode]} ·{" "}
+                  {selectedResult.island.transfer.minutes} 分钟
+                </strong>
+              </span>
+            </div>
+
+            {!selectedResult.isMatch && (
+              <p className="map-selection-reason">
+                {selectedResult.excludedReasons.join("；") ||
+                  "未满足当前筛选条件"}
+              </p>
+            )}
+          </aside>
+        )}
+
+        {reasonResult && !reasonResult.isMatch && !selectedResult && (
           <aside
             className="map-reason-tooltip"
             role="tooltip"
@@ -171,6 +335,8 @@ export function MapPanel({
         matchCount={matchCount}
         excludedCount={excludedCount}
         favoriteCount={favorites.length}
+        activeFilters={activeFilters}
+        onRemoveFilter={onRemoveFilter}
         onOpenCompare={onOpenCompare}
       />
 
@@ -179,7 +345,7 @@ export function MapPanel({
           <li key={island.id}>
             <button
               type="button"
-              onClick={() => onSelect(island.id)}
+              onClick={() => selectIsland(island.id)}
               aria-pressed={selectedId === island.id}
             >
               {island.nameZh} {island.name}，
